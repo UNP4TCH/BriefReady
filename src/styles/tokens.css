@@ -1,0 +1,25 @@
+:root {
+  --paper: #f7f6f2;
+  --sheet: #ffffff;
+  --tint: #efece4;
+  --ink: #171717;
+  --muted: #52504a;
+  --border-stone: #e5e3dc;
+  --rule: 1px solid var(--border-stone);
+  --good: #28635e;
+  --teal: #397c76;
+  --confirmed: rgba(57, 124, 118, 0.11);
+  --warn: #7a4f1e;
+  --amber: #8a5d2a;
+  --unclear: rgba(138, 93, 42, 0.12);
+  --bad: #9e3829;
+  --red: #b84a39;
+  --excluded: rgba(184, 74, 57, 0.11);
+  --slate: #57534e;
+  --edge: #d6d3cb;
+  --veil: rgb(23 23 23 / 40%);
+  --body: var(--font-inter), sans-serif;
+  --display: var(--font-manrope), sans-serif;
+  --precision: var(--font-plex), monospace;
+  --pad: 24px;
+}

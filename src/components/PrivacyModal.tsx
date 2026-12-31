@@ -21,6 +21,10 @@ export function usePrivacy() {
   return { dialog, localOnly, toggle, open: () => dialog.current?.showModal() };
 }
 
+export function PrivacyNotice() {
+  return <p className="privacyDetail">BriefReady doesn’t save requests on its servers or log client text. AI extraction sends your message to Google Gemini. Local fallback runs without AI, sometimes after a failed Gemini request. Drafts stay in this tab’s sessionStorage until cleared or closed.</p>;
+}
+
 export function LocalToggle({ active, toggle, disabled }: { active: boolean; toggle: (v: boolean) => void; disabled?: boolean }) {
   return <label className="local"><input type="checkbox" checked={active} disabled={disabled}
     onChange={e => toggle(e.target.checked)}/> Local Only Mode (No AI)</label>;

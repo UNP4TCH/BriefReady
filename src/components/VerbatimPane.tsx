@@ -20,7 +20,8 @@ export default function VerbatimPane({ result, active, edit, select }: {
           aria-label={text + " — " + item.classification + ", show in audit"}
           className={item.classification} onClick={() => select(item.id)}
           onKeyDown={e => { if (["Enter", " "].includes(e.key)) { e.preventDefault(); select(item.id); } }}>
-          {text}</mark> : clean ?
+          {text}<sup aria-hidden="true" data-index={item.classification === "excluded" ? "×" :
+            String(result.slots.findIndex(s => s.items.includes(item)) + 1).padStart(2, "0")}/></mark> : clean ?
         text.split(new RegExp("(" + whatsappPrefix.source + ")", "gim")).map((part,i) => i % 2
           ? <span className="chatMeta" key={i}>{part}</span> : part) : text)}</div>
   </section>;

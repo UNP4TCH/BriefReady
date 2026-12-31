@@ -8,7 +8,7 @@ import { maskPII, restorePII } from "@/lib/piiDetector";
 import type { DraftResult } from "@/lib/workbench";
 import type { ProjectType } from "@/types/brief";
 import Header, { Footer } from "./Header";
-import PrivacyModal, { LocalToggle, usePrivacy } from "./PrivacyModal";
+import PrivacyModal, { LocalToggle, PrivacyNotice, usePrivacy } from "./PrivacyModal";
 import { SESSION_BYTES } from "@/data/sessionLimits";
 import type { SavedSession } from "@/lib/sessionFile";
 import InputWorkspace from "./InputWorkspace";
@@ -216,6 +216,7 @@ export default function Workbench({ children, links }: { links: React.ReactNode;
     <PrivacyModal privacy={privacy} wipe={() => reset(true)}/>
     <main inert={!ready}>
       <div className="sessionTools">
+        <p>Paste a raw client message to separate confirmed scope from assumptions.</p>
         <button className="quiet" disabled={isAnalyzing || (!rawText && !analysisResult)} onClick={save}>Save session</button>
         <button className="quiet" disabled={isAnalyzing} onClick={() => openFile.current?.click()}>Open saved session</button>
         <input ref={openFile} hidden type="file" accept=".json" aria-label="Open session JSON" onChange={e => {
@@ -224,7 +225,7 @@ export default function Workbench({ children, links }: { links: React.ReactNode;
           if (file) void open(file);
         }}/>
         {reviewing && <LocalToggle active={localOnly} toggle={privacy.toggle}/>}
-        {localOnly && <span className="edited">Local Only Mode · Zero data sent</span>}
+        {localOnly && <span className="edited">Local Only Mode / Zero data sent</span>}
       </div>
       {fileError && <p role="alert">{fileError}</p>}
       <Suspense key={generation} fallback={<p role="status">Loading review…</p>}>{reviewing
@@ -236,7 +237,9 @@ export default function Workbench({ children, links }: { links: React.ReactNode;
           returnToReview={editing && analysisResult ? returnToReview : undefined} text={rawText} change={text => { setRawText(text); setError(""); }}
           loading={isAnalyzing} stage={loadingStage} error={error} analyze={analyze}
           local={limited ? () => analyze(true) : undefined}/>}
-    </Suspense>{children}</main>
+    </Suspense>
+    {reviewing && <PrivacyNotice/>}
+    {children}</main>
     <Footer privacy={privacy.open}/>
     <Toast message={message} dismiss={dismiss}/>
   </div>;

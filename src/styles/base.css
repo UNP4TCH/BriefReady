@@ -1,0 +1,55 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: brand · redesign: full
+ * surface: absolute · paper: warm ivory · accent: teal · display: Manrope · body: Inter
+ * nav: compact masthead · signature: numbered redlines and scope ledger · states: draft, processing, review, error
+ * axes: ivory/Manrope/teal · posture: workbench · contrast: AA · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E4 S4 R4 V4 · weakest: H, moved samples off the writing path */
+/* Hallmark · waive 7b · white only on the request and review sheets · DESIGN.md requires white paper for the original message and active review */
+@layer base {
+  html, body { overflow-x: clip; }
+  body { background: var(--paper); color: var(--ink); font: 400 15px/1.6 var(--body); }
+  h1, h2, h3 {
+    min-width: 0;
+    font: 700 18px/1.25 var(--display);
+    letter-spacing: -.025em;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  h1 { font-size: 40px; }
+  h2 { font-size: 22px; }
+  p { text-wrap: pretty; }
+  svg { flex-shrink: 0; }
+  :focus-visible { outline: 2px solid var(--good); outline-offset: 2px; }
+  :is(textarea, .verbatim, [role=tabpanel]):focus-visible { outline-offset: -3px; }
+  :is(input, textarea, select, button, [tabindex]) { scroll-margin-block: 16px; }
+  button, select, summary, input[type=checkbox], mark[role=button] { cursor: pointer; }
+  button, select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    max-width: 100%;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  button:enabled:hover, summary:hover, a:hover { color: var(--good); background: var(--confirmed); }
+  button:enabled:active, a:active { text-decoration: underline; }
+  :disabled { cursor: not-allowed; color: var(--slate); }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--good); vertical-align: middle; }
+  textarea, select, input:not([type]) { border: 1px solid var(--slate); padding: 8px 12px; border-radius: 4px; }
+  textarea { display: block; width: 100%; font-size: 16px; resize: vertical; }
+  textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
+  summary { padding-block: 12px; font-weight: 500; }
+  summary::marker { color: var(--good); }
+  small, [role=alert] { display: block; margin-block: 8px; font-size: 14px; }
+  @media (max-width: 650px) {
+    :root { --pad: 16px; }
+    button, select { min-height: 44px; }
+    input, select { font-size: 16px; }
+    h1 { font-size: 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none; animation: none; }
+  }
+}

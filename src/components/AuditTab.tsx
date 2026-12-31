@@ -41,13 +41,13 @@ export default function AuditTab({ result, cite, active, filter, setFilter, sele
         <blockquote>{item.verbatimQuote}</blockquote>
         {status === "excluded" && excludedSpans.filter(o => o.start !== start &&
           o.phrase.toLowerCase() === item.verbatimQuote.toLowerCase()).map(o =>
-          <p key={o.start}>Repeated citation · Chars {o.start}–{o.end}</p>)}
-        <p>Chars {start}–{end} · <span className="edited">{provenance}</span></p>
+          <p key={o.start}>Repeated citation / Chars {o.start}&ndash;{o.end}</p>)}
+        <p>Chars {start}&ndash;{end} / <span className="edited">{provenance}</span></p>
         <ul>
-          <li>Verbatim offset match · {result.rawText.slice(start,end) === item.verbatimQuote ? "✓ Passed" : "Review"}</li>
-          <li>Negation window · {status === "excluded" ? "Exclusion" : isNegatedQuote(evidenceSegment(result, item.offset.start),item.verbatimQuote) ? "Conflict" : "✓ Passed"}</li>
-          <li>Slot relevance · {isRelevant(item.slot,item.verbatimQuote,result.meta.resolvedProjectType) ? "✓ Passed" : "Check context"}</li>
-          <li>Vague or historical wording · {item.guardNote ? (item.manuallyEdited ? "Original guard assessment (overridden) · " : "Downgraded · ") + item.guardNote : item.ambiguityReason ?? "✓ Passed"}</li>
+          <li>Verbatim offset match / {result.rawText.slice(start,end) === item.verbatimQuote ? "✓ Passed" : "Review"}</li>
+          <li>Negation window / {status === "excluded" ? "Exclusion" : isNegatedQuote(evidenceSegment(result, item.offset.start),item.verbatimQuote) ? "Conflict" : "✓ Passed"}</li>
+          <li>Slot relevance / {isRelevant(item.slot,item.verbatimQuote,result.meta.resolvedProjectType) ? "✓ Passed" : "Check context"}</li>
+          <li>Vague or historical wording / {item.guardNote ? (item.manuallyEdited ? "Original guard assessment (overridden) / " : "Downgraded / ") + item.guardNote : item.ambiguityReason ?? "✓ Passed"}</li>
         </ul>
         {item.manuallyEdited && <p>Originally {item.originalClassification} → Edited by you to {status}</p>}
       </details>
@@ -80,7 +80,7 @@ export default function AuditTab({ result, cite, active, filter, setFilter, sele
       const items = s.items.filter(item => all || item.classification === filter.toLowerCase());
       if (!all && !items.length && s.status !== filter.toLowerCase()) return null;
       return <section key={s.slot} className="slot">
-        <h3><span>0{i + 1}</span>{s.label}<Badge status={s.status}/></h3>
+        <h3><span className="index">0{i + 1}</span>{s.label}<Badge status={s.status}/></h3>
         {items.map(finding)}
         {s.status === "missing" && <p><span className="badge unclear"><CircleDashed aria-hidden="true" size={14}/>To be confirmed</span></p>}
       </section>;

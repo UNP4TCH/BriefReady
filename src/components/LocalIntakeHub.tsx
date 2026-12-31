@@ -3,7 +3,7 @@ import { languages, type Language } from "@/data/voiceLanguages";
 import { sliceChoices, sliceWhatsApp, type ChatSlice } from "@/lib/whatsappImport";
 
 const accepts = [".txt", ".eml", ".png,.jpg,.jpeg,.webp", ".mp3,.wav,.ogg,.m4a,.opus,.webm"];
-const formats = ["Open a WhatsApp export (.txt)", "Import an email (.eml / Gmail)", "Read a screenshot", "Transcribe a voice note"];
+const formats = ["WhatsApp (.txt)", "Email (.eml)", "Screenshot", "Voice note"];
 const notes = ["Export chat → Without media. Read locally.", "Email file (.eml), Gmail guide, or try a sample email.",
   "Chat or email image. Read locally.", "Up to 5 min / 25 MB, heard on device (~80 MB first use, cached in your browser)."];
 
@@ -97,18 +97,19 @@ export default function LocalIntakeHub({ change, disabled, lock }: {
       e.target.value = "";
       if (file) void load(file);
     }}/>
-    <button type="button" disabled={disabled || busy} className="good" onClick={() => browse()}>Add files: drag and drop, or browse</button>
+    <button type="button" disabled={disabled || busy} className="good" onClick={() => browse()}>Drop a file or browse</button>
     <div className="kinds">{formats.map((name,i) => <button type="button" key={name} aria-pressed={format === i}
       disabled={disabled || busy} onClick={() => { choose(i); report(""); if (!i) browse(0); }}>
-      <strong>{name}</strong><span>{notes[i]}</span></button>)}</div>
+      {name}</button>)}</div>
+    <p>{format < 0 ? "Files stay on this device. Voice notes up to 5 min / 25 MB. First use downloads about 80 MB." : notes[format]}</p>
     {format === 1 && <div>
       <button type="button" className="quiet" disabled={disabled || busy} onClick={() => browse(1)}>Email file (.eml)</button>
       <button type="button" className="quiet" disabled={disabled || busy} onClick={() => load()}>Try a sample email</button>
-      <details><summary>Gmail · How to get an .eml file (Guide)</summary>
+      <details><summary>Gmail / How to get an .eml file (Guide)</summary>
         <ol><li>Open the client email in Gmail on desktop.</li>
           <li>Click ⋮ (More) in the top-right corner of the message and select Download message.</li>
           <li>Drop the .eml file here. Your browser reads it locally.</li></ol>
-        <p>Outlook Web · ⋮ → Download</p><p>Apple Mail · File → Save As → Raw Message Source</p>
+        <p>Outlook Web / ⋮ → Download</p><p>Apple Mail / File → Save As → Raw Message Source</p>
       </details></div>}
     {format === 2 && <label>Screenshot language <select disabled={busy} value={ocr} onChange={e => setOcr(e.target.value)}>
       <option value="eng">English (incl. Hinglish)</option><option value="eng+hin">English + Hindi</option>
@@ -128,10 +129,10 @@ export default function LocalIntakeHub({ change, disabled, lock }: {
       {part.oversized && <div><p>A single message exceeds 8,000 characters. Its ending will be omitted if you load the beginning.</p>
         <button type="button" disabled={disabled} onClick={() => insert(part.oversized!.slice(0,8000),
           "Loaded only the beginning. Review omitted details before analyzing.")}>Load first 8,000 characters</button></div>}
-      {!!part.count && <p>{part.count} messages · {part.text.length} / 8,000 characters{part.limited && " · Limited to the most recent complete messages that fit."}</p>}
+      {!!part.count && <p>{part.count} messages / {part.text.length} / 8,000 characters{part.limited && " / Limited to the most recent complete messages that fit."}</p>}
       <button className="quiet" type="button" disabled={!part.count || disabled} onClick={() => insert(part.text,"Selected chat loaded locally.")}>Use selected messages</button>
     </div>}
-    {long && <div><label>Local preview · {long.length} characters<textarea value={long} onChange={e => preview(e.target.value)}/></label>
+    {long && <div><label>Local preview / {long.length} characters<textarea value={long} onChange={e => preview(e.target.value)}/></label>
       <button type="button" className="quiet" disabled={disabled || long.length > 8000 || !long.trim()} onClick={() => insert(long,"Edited text inserted.")}>Insert edited text</button></div>}
   </div>;
 }

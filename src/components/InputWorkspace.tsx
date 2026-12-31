@@ -1,13 +1,12 @@
 import LocalIntakeHub from "./LocalIntakeHub";
-import { LocalToggle } from "./PrivacyModal";
+import { LocalToggle, PrivacyNotice } from "./PrivacyModal";
 import type { ProjectType } from "@/types/brief";
 import ProjectSelector from "./ProjectSelector";
 import { useState } from "react";
-import { ArrowRight, AlignLeft, BriefcaseBusiness, FlaskConical, MessagesSquare, FileText, LoaderCircle, ShieldAlert, ScanText } from "lucide-react";
+import { LoaderCircle, ShieldAlert } from "lucide-react";
 import { samplePresets } from "@/data/samplePresets";
 import { detectPII, redactPII } from "@/lib/piiDetector";
 
-const icons = [AlignLeft, FlaskConical, BriefcaseBusiness, MessagesSquare];
 export const stages = ["Scanning signals", "Extracting quotes", "Verifying evidence", "Building brief"];
 
 type Props = { localOnly: boolean; onLocal: (v: boolean) => void; project: ProjectType; choose: (p: ProjectType) => void; restored?: string;
@@ -37,10 +36,11 @@ export default function InputWorkspace({ localOnly, onLocal, project, choose, re
   }
   const invalid = intakeBusy || text.trim().length < 5 || text.length > 8000;
   return <section aria-label="Request workspace"><form className="paper intake" onSubmit={e => { e.preventDefault(); if (!invalid && !loading) analyze(); }}>
-    <h2><label htmlFor="request"><FileText aria-hidden="true" size={21}/>Client request</label></h2>
-    <ProjectSelector value={project} change={choose} disabled={loading}/>
-    <p className="cue">Need a <mark className="confirmed">4-page website by 20 Jan</mark>, something <mark className="unclear">modern</mark> — <mark className="excluded">no online payments</mark></p>
-    <p className="legend"><span className="good">✓ Confirmed</span> · <span className="warning">? Unclear</span> · <span className="danger">⊘ Excluded</span></p>
+    <div className="draft">
+    <div className="draftTitle"><h2><label htmlFor="request">Client request</label></h2>
+    <ProjectSelector value={project} change={choose} disabled={loading}/></div>
+    <p className="cue">Need a <mark className="confirmed">4-page website by 20 Jan</mark>, something <mark className="unclear">modern</mark>, <mark className="excluded">no online payments</mark></p>
+    <p className="legend"><span className="good">✓ Confirmed</span><span className="warning">? Unclear</span><span className="danger">⊘ Excluded</span></p>
     {returnToReview && <p className="tip">If the client answered your questions, use ReplyLoop in the Questions tab so you don’t lose your brief edits.</p>}
     {restored && restored !== text && <button type="button" className="quiet" onClick={() => replace(restored)}>Restore masked contacts</button>}
     <div className="writing">
@@ -62,7 +62,7 @@ export default function InputWorkspace({ localOnly, onLocal, project, choose, re
         onChange={e => replace(e.target.value)}/>
       {tooLong && <p className="px-4" role="alert">Paste cancelled. Shorten your message to 8,000 characters or fewer.</p>}
       <div id="count" className={text.length >= 7600 ? "warning" : ""}>
-        {text.length > 8000 ? "Shorten your request · " : text && invalid ? "Enter at least 5 characters · " : ""}
+        {text.length > 8000 ? "Shorten your request / " : text && invalid ? "Enter at least 5 characters / " : ""}
         {text.length.toLocaleString("en-US")} / 8,000<span className="sr-only"> characters</span>
       </div>
     </div>
@@ -74,23 +74,24 @@ export default function InputWorkspace({ localOnly, onLocal, project, choose, re
     {redactionError && <p role="alert">Redaction would exceed 8,000 characters. Your message is unchanged. Shorten it or redact manually.</p>}
     {original !== null && <button type="button" disabled={loading} className="quiet mb-3" onClick={() => replace(original)}>Undo Redact</button>}
     <LocalIntakeHub change={replace} disabled={loading} lock={lock}/>
-    <div className="samples"><span>Try a sample</span>
-      {samplePresets.map((p, i) => {
-        const Icon = icons[i % icons.length];
-        return <button type="button" key={p.id} disabled={loading || intakeBusy} aria-pressed={text === p.text}
-          onClick={() => replace(p.text)}><Icon size={15}/>{p.label}<span className="good">{p.badge}</span></button>;
-      })}
-    </div>
     {error && <p role="alert">{error}</p>}
     {local && <button className="quiet" type="button" disabled={invalid} onClick={local}>Run Local Fallback Analysis</button>}
+    <PrivacyNotice/>
     <div className="actions">
       {returnToReview ? <button className="quiet" type="button" onClick={returnToReview}>Return to Review</button>
-        : <span><ScanText size={18}/>Review findings alongside the original message.</span>}
+        : <span>Review findings alongside the original message.</span>}
       <LocalToggle active={localOnly} toggle={onLocal} disabled={loading}/>
       <div className="sr-only" role="status" aria-live="polite">{loading ? stages[stage] : ""}</div>
       <button className="primary" disabled={invalid || loading}>
-        {loading ? <><LoaderCircle className="animate-spin" size={18}/>{stages[stage]}</> : <>Analyze Request<ArrowRight size={18}/></>}
+        {loading ? <><LoaderCircle className="motion-safe:animate-spin" size={18}/>{stages[stage]}</> : <>Analyze Request <kbd aria-hidden="true">Ctrl+Enter</kbd></>}
       </button>
+    </div>
+    </div>
+    <div className="samples"><span>Try a sample</span>
+      {samplePresets.map(p => <button type="button" key={p.id} disabled={loading || intakeBusy}
+        aria-pressed={text === p.text} onClick={() => replace(p.text)}>
+        {p.label}<span>{p.badge}</span>
+      </button>)}
     </div>
   </form></section>;
 }

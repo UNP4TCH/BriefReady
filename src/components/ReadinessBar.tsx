@@ -6,13 +6,13 @@ export default function ReadinessBar({ result: r, risks, open }: { risks: () => 
   const Icon = ready ? CheckCircle2 : AlertTriangle;
   const count = r.quarantined.length;
   return <section aria-label="Project readiness" aria-live="polite" aria-atomic="true" className="paper readiness">
-    <div><strong>{r.confirmedSlotCount} of 7 scoping slots confirmed</strong>
+    <div><strong><b>{r.confirmedSlotCount} of 7</b> scoping slots confirmed</strong>
       <span className={ready ? "good" : "warning"}><Icon aria-hidden="true" size={16}/>{r.readinessMessage}</span></div>
     {r.engineMode === "ai" ? <span className="badge confirmed"><ShieldCheck aria-hidden="true" size={16}/>Verified AI + EvidenceGuard</span>
       : r.fallbackReason === "LOCAL_ONLY" ? <span className="badge confirmed"><ShieldCheck aria-hidden="true" size={16}/>Analyzed on device</span>
-      : <span className="notice"><AlertTriangle aria-hidden="true" size={17}/>Fallback Mode · Local Rule Scanner is active because AI extraction was unavailable.</span>}
+      : <span className="notice"><AlertTriangle aria-hidden="true" size={17}/>Fallback Mode / Local Rule Scanner is active because AI extraction was unavailable.</span>}
     {r.scopeRisks.length > 0 && <button className="badge unclear" onClick={risks}>
-      <AlertTriangle aria-hidden="true" size={16}/>ScopeSense · {r.scopeRisks.length} flagged</button>}
+      <AlertTriangle aria-hidden="true" size={16}/>ScopeSense / {r.scopeRisks.length} flagged</button>}
     {count > 0 && <button className="badge excluded" onClick={open}><ShieldAlert aria-hidden="true" size={16}/>
       {count} unverified claim{count === 1 ? "" : "s"} blocked by EvidenceGuard</button>}
   </section>;
