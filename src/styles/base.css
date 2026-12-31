@@ -1,11 +1,5 @@
-/* Hallmark · shape: app screen · genre: editorial · theme: brand · redesign: full
- * surface: absolute · paper: warm ivory · accent: teal · display: Manrope · body: Inter
- * nav: compact masthead · signature: numbered redlines and scope ledger · states: draft, processing, review, error
- * axes: ivory/Manrope/teal · posture: workbench · contrast: AA · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H4 E4 S4 R4 V4 · weakest: H, moved samples off the writing path */
-/* Hallmark · waive 7b · white only on the request and review sheets · DESIGN.md requires white paper for the original message and active review */
 @layer base {
-  html, body { overflow-x: clip; }
+  html { scroll-padding-top: 96px; }
   body { background: var(--paper); color: var(--ink); font: 400 15px/1.6 var(--body); }
   h1, h2, h3 {
     min-width: 0;
@@ -34,10 +28,13 @@
     line-height: 1.4;
   }
   button:enabled:hover, summary:hover, a:hover { color: var(--good); background: var(--confirmed); }
-  button:enabled:active, a:active { text-decoration: underline; }
+  button, a, summary, .segments label {
+    border-radius: 8px;
+    transition: color .16s, background-color .16s, border-color .16s, box-shadow .16s, transform .16s;
+  }
   :disabled { cursor: not-allowed; color: var(--slate); }
   input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--good); vertical-align: middle; }
-  textarea, select, input:not([type]) { border: 1px solid var(--slate); padding: 8px 12px; border-radius: 4px; }
+  textarea, select, input:not([type]) { border: 1px solid var(--edge); padding: 8px 12px; border-radius: 9px; background: white; }
   textarea { display: block; width: 100%; font-size: 16px; resize: vertical; }
   textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
   summary { padding-block: 12px; font-weight: 500; }
@@ -50,6 +47,6 @@
     h1 { font-size: 32px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition: none; animation: none; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
   }
 }

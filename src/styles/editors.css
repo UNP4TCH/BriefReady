@@ -1,30 +1,50 @@
 @layer components {
-  .readiness { padding-block: 16px; margin-block: 16px; border-block: var(--rule); }
+  .readiness { padding: var(--pad); margin-block: 16px; font-size: 14px; }
   .readiness > div { margin-right: auto; }
   .readiness strong { display: block; font: 700 19px var(--display); margin-bottom: 4px; }
   .readiness b { font-size: 20px; }
   .readiness .notice { max-width: 48ch; }
   .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: start; }
   .switcher { display: none; }
-  .source { position: sticky; top: 16px; }
+  .source { position: sticky; top: 78px; }
   .sourceTitle { padding: 12px var(--pad); border-bottom: var(--rule); }
   .sourceTitle h2 { font-size: 18px; }
-  .sourceTitle .filters { order: 1; width: 100%; padding: 0; }
-  .verbatim { white-space: pre-wrap; padding: var(--pad); line-height: 1.6; font-size: 16px; max-height: calc(100svh - 176px); overflow: auto; }
+  .sourceTitle .filters { order: 1; width: 100%; }
+  .verbatim { white-space: pre-wrap; padding: var(--pad); line-height: 1.6; font-size: 16px; max-height: calc(100svh - 230px); overflow: auto; }
   .chatMeta { display: block; color: var(--muted); font-size: 13px; margin-top: 12px; }
-  mark { border-bottom: 2px solid; color: inherit; }
+  mark { border-bottom: 2px solid; color: inherit; border-radius: 5px; padding: 2px 3px; box-decoration-break: clone; }
   mark.confirmed { border-color: var(--teal); }
   mark.unclear { border-color: var(--amber); }
   mark.excluded { border-color: var(--red); text-decoration: line-through 1px; }
   mark[aria-pressed=true], mark[role=button]:hover { outline: 2px solid var(--good); outline-offset: 2px; }
   sup::after { content: attr(data-index); }
   sup { position: static; padding-inline: 2px; vertical-align: super; font-size: 11px; line-height: 0; }
-  [role=tablist] { display: flex; border-bottom: var(--rule); padding-inline: var(--pad); gap: 24px; }
-  [role=tab] { min-height: 52px; border-bottom: 2px solid transparent; }
-  [role=tab][aria-selected=true] { color: var(--good); border-color: var(--teal); }
+  [role=tablist], .sourceTitle .filters, .switcher {
+    background: var(--tint); border-radius: 12px; padding: 4px; gap: 4px;
+  }
+  [role=tablist] { display: flex; margin: 12px; }
+  [role=tab], .sourceTitle .filters button { flex: auto; padding: 6px; }
+  [role=tab][aria-selected=true], .sourceTitle [aria-pressed=true], .switcher [aria-pressed=true] {
+    background: white; color: var(--ink); box-shadow: 0 1px 4px #0f172a1a;
+  }
   [role=tabpanel] { padding: 0 var(--pad) var(--pad); }
   .filters { padding-block: 12px; gap: 4px; }
   .filters button, .switcher button { padding-inline: 8px; }
+  .meter { display: flex; gap: 4px; margin: 8px 0; }
+  .meter i { height: 6px; border-radius: 6px; flex: 1; background: #d0d5dd; }
+  .meter .confirmed { background: var(--good); }
+  .meter .unclear { background: #eca638; }
+  .index { padding: 5px 8px; color: var(--good); background: var(--confirmed); border-radius: 8px; align-self: start; }
+  .slot > summary h3 { flex: 1; }
+  details.slot { padding-block: 4px; }
+  .slot[open] { padding-bottom: 16px; }
+  .reply, .question { margin-block: 14px; padding: 14px; background: var(--inset); border: var(--rule); border-radius: 12px; }
+  .quote, .proof, .toast, .notice, .conflict, .tension { border-radius: 10px; }
+  .quote { background: var(--inset); }
+  .badge, .priority, .edited { border-radius: 16px; border: var(--rule); }
+  .badge.confirmed, .edited { border-color: var(--teal); }
+  .badge.unclear, .notice { border: 1px solid var(--amber); }
+  .badge.excluded { border-color: var(--red); }
   .slot, .briefField, .finding + .finding, .history { border-top: var(--rule); padding-block: 16px; }
   .slot h3, .briefField h3 { font-size: 17px; gap: 8px; }
   h3 .badge, .questionHead button { margin-left: auto; }
@@ -33,16 +53,17 @@
   .unclear, .notice, .tension { background: var(--unclear); }
   .excluded, .conflict { background: var(--excluded); }
   .missing { background: var(--tint); color: var(--slate); }
-  .control select { padding: 0; border: none; min-height: 32px; color: inherit; }
+  .control select { background: transparent; padding: 0; border: none; min-height: 32px; color: inherit; }
   .control option { background: var(--paper); color: var(--ink); }
   .slot p, .editorSheet p, .proof { color: var(--muted); font-size: 14px; margin-block: 8px; }
   .notice, .conflict, .tension { padding: 12px; margin-block: 12px; font-size: 14px; }
-  .conflict, .tension { border-block: 1px solid var(--red); color: var(--bad); }
+  .conflict, .tension { border: 1px solid var(--red); color: var(--bad); }
   .tension { border-color: var(--amber); color: var(--warn); }
   .quote { width: 100%; justify-content: start; text-align: left; white-space: pre-wrap; padding: 8px; color: var(--ink); border-left: 2px solid var(--edge); }
   .quote svg, .priority, .history summary, .reply summary { color: var(--good); }
   .finding { margin-top: 12px; }
   .finding.selected .quote { border-color: var(--good); background: var(--confirmed); }
+  .proof summary { display: list-item; color: var(--good); }
   .proof[open] { padding: 0 12px 12px; background: var(--paper); }
   .proof summary { padding-block: 8px; }
   .proof blockquote { white-space: pre-wrap; }
@@ -70,12 +91,13 @@
   .reply button { margin: 4px 8px 4px 0; }
   .history { border-top: 2px solid var(--teal); }
   .history li { border-top: var(--rule); padding-block: 12px; color: var(--muted); }
-  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92%; background: var(--ink); color: var(--paper); padding: 8px 16px; }
+  .toast { z-index: 6; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92%; background: var(--ink); color: var(--paper); padding: 8px 16px; }
   .toast button { width: 36px; }
   .toast button:focus-visible { outline-color: var(--paper); }
   @media (max-width: 1023px) {
     .split { display: block; }
     .source { position: static; }
+    .verbatim { max-height: 58svh; }
     .showSource .review, .showReview .source { display: none; }
     .switcher { display: flex; margin-bottom: 12px; }
     .switcher button { flex: 1; }

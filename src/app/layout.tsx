@@ -8,7 +8,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
 
 export const viewport: Viewport = {
-  themeColor: "#F7F6F2",
+  themeColor: "#F7F8FA",
   width: "device-width",
   initialScale: 1,
 };

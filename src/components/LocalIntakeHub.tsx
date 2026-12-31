@@ -1,13 +1,13 @@
+import type { IntakeContent } from "./InputWorkspace";
 import { useEffect, useRef, useState } from "react";
 import { languages, type Language } from "@/data/voiceLanguages";
 import { sliceChoices, sliceWhatsApp, type ChatSlice } from "@/lib/whatsappImport";
 
 const accepts = [".txt", ".eml", ".png,.jpg,.jpeg,.webp", ".mp3,.wav,.ogg,.m4a,.opus,.webm"];
-const formats = ["WhatsApp (.txt)", "Email (.eml)", "Screenshot", "Voice note"];
 const notes = ["Export chat → Without media. Read locally.", "Email file (.eml), Gmail guide, or try a sample email.",
   "Chat or email image. Read locally.", "Up to 5 min / 25 MB, heard on device (~80 MB first use, cached in your browser)."];
 
-export default function LocalIntakeHub({ change, disabled, lock }: {
+export default function LocalIntakeHub({ dock, change, disabled, lock }: Pick<IntakeContent, "dock"> & {
   change: (v: string) => void; disabled: boolean; lock: (v: boolean) => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
@@ -87,7 +87,13 @@ export default function LocalIntakeHub({ change, disabled, lock }: {
     }
   }
   const part = sliceWhatsApp(messages,slice);
-  return <div className="hub" onDragOver={e => e.preventDefault()} onDrop={e => {
+  return <div className="hub" onDragOver={e => {
+    e.preventDefault();
+    e.currentTarget.classList.add("dragging");
+  }} onDragLeave={e => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) e.currentTarget.classList.remove("dragging");
+  }} onDrop={e => {
+    e.currentTarget.classList.remove("dragging");
     e.preventDefault();
     if (e.dataTransfer.files.length === 1) void load(e.dataTransfer.files[0]);
     else report("Drop one file at a time.");
@@ -97,10 +103,12 @@ export default function LocalIntakeHub({ change, disabled, lock }: {
       e.target.value = "";
       if (file) void load(file);
     }}/>
-    <button type="button" disabled={disabled || busy} className="good" onClick={() => browse()}>Drop a file or browse</button>
-    <div className="kinds">{formats.map((name,i) => <button type="button" key={name} aria-pressed={format === i}
+    <button type="button" disabled={disabled || busy} className="good" onClick={() => browse()}>{dock.browse}</button>
+    <div className="kinds">{dock.formats.map((formatLabel,i) => (
+      <button type="button" key={accepts[i]} aria-pressed={format === i}
       disabled={disabled || busy} onClick={() => { choose(i); report(""); if (!i) browse(0); }}>
-      {name}</button>)}</div>
+      {formatLabel}</button>
+    ))}</div>
     <p>{format < 0 ? "Files stay on this device. Voice notes up to 5 min / 25 MB. First use downloads about 80 MB." : notes[format]}</p>
     {format === 1 && <div>
       <button type="button" className="quiet" disabled={disabled || busy} onClick={() => browse(1)}>Email file (.eml)</button>

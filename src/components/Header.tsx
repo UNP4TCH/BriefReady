@@ -10,9 +10,9 @@ export function Footer({ privacy }: { privacy: () => void }) {
 
 export default function Header({ dirty, clear, privacy, links }: { links: React.ReactNode; dirty: boolean; clear: () => void; privacy: () => void }) {
   return <header className="mast">
-    <div className="brand"><span><FileCheck2 size={24}/></span><h1>BriefReady</h1></div>
+    <div className="brand"><span><FileCheck2 size={20}/></span><h1>BriefReady</h1></div>
     <div className="mastTools">
-      <span className="privacy"><ShieldCheck aria-hidden="true" size={16}/> No server drafts</span>
+      <span className="privacy"><ShieldCheck aria-hidden="true" size={16}/> Zero server drafts</span>
       {dirty && <button className="quiet" onClick={clear}><RotateCcw size={15}/>Clear Session</button>}
     </div>
     <Navigation links={links} privacy={privacy}/>

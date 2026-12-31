@@ -25,22 +25,16 @@ export default function Evidence() {
     <section className="paper"><h2>How we know it works</h2>
       <p>EvidenceGuard checks the verbatim source span, negation context, relevance to the slot, and vague or historical wording.</p>
       <p>The verified test run included <strong>{stats.tests} automated tests</strong>. We also evaluated {metrics.requests} requests across {metrics.runs} runs.</p>
-      <table className="my-5 w-full text-left tabular-nums">
-        <caption className="sr-only">Evaluation results</caption>
-        <tbody>
+      <dl className="metrics" aria-label="Evaluation results">
           {[
             ["Confirmations without a source quote", `${metrics.unquotedConfirmations} of ${metrics.confirmations}`],
             ["Exclusions that reached the checklist", `${metrics.negatedItemsLeakedToChecklist} of ${metrics.exclusionChecks}`],
             ["Reply checks passed", metrics.replyChecks],
             ["Conditional deadline checks passed", metrics.deadlineChecks],
           ].map(([label, value]) => (
-            <tr key={label} className="border-y border-(--border-stone)">
-              <th scope="row" className="py-3 pr-4 font-normal">{label}</th>
-              <td className="text-right font-semibold whitespace-nowrap">{value}</td>
-            </tr>
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
           ))}
-        </tbody>
-      </table>
+      </dl>
       <p>These rates describe our fixed test corpus only. Run <code>npm run eval</code> to reproduce them with local rules and simulated adversarial AI output.</p>
       {rounds.map((study, index) => <div key={index}>
         <h3>Round {index + 1} historical baseline</h3>
@@ -49,8 +43,8 @@ export default function Evidence() {
     </section>
     <section className="paper"><h2>Run it yourself</h2>
       <p>Choose a sample to analyze. If you have a draft, the workbench keeps it safe. Save and clear it to try a sample.</p>
-      <div className="filters">{samplePresets.filter(p => ["negative-test","mixed-language","trust-test","data-brief"].includes(p.id)).map(p =>
-        <a className="quiet" key={p.id} href={"/?preset="+p.id+"&autorun=1"}>{p.badge}</a>)}</div>
+      <div className="launchers">{samplePresets.filter(p => ["negative-test","mixed-language","trust-test","data-brief"].includes(p.id)).map(p =>
+        <a className="quiet" key={p.id} href={"/?preset="+p.id+"&autorun=1"}><span data-kind={p.id}>{p.badge}</span>{p.title}</a>)}</div>
     </section>
     <section className="paper"><h2>Limits</h2>
       <p>BriefReady does not estimate prices or delivery times. New idioms can escape the rules. Check screenshots and transcripts against the original, especially when images or audio are unclear.</p>

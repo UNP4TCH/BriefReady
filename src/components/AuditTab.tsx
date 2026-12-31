@@ -79,11 +79,11 @@ export default function AuditTab({ result, cite, active, filter, setFilter, sele
     {result.slots.map((s, i) => {
       const items = s.items.filter(item => all || item.classification === filter.toLowerCase());
       if (!all && !items.length && s.status !== filter.toLowerCase()) return null;
-      return <section key={s.slot} className="slot">
-        <h3><span className="index">0{i + 1}</span>{s.label}<Badge status={s.status}/></h3>
+      return <details open key={s.slot} className="slot">
+        <summary><h3><span className="index">0{i + 1}</span>{s.label}<Badge status={s.status}/></h3></summary>
         {items.map(finding)}
         {s.status === "missing" && <p><span className="badge unclear"><CircleDashed aria-hidden="true" size={14}/>To be confirmed</span></p>}
-      </section>;
+      </details>;
     })}
     {(all || filter === "Exclusions") && <section className="slot">
       <h3><Ban size={17}/>Requirement Exclusions</h3>

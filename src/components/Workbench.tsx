@@ -2,11 +2,12 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Toast from "./Toast";
-import { samplePresets } from "@/data/samplePresets";
+import type { IntakeContent } from "./InputWorkspace";
 import { Limited, requestAnalysis } from "./requestAnalysis";
 import { maskPII, restorePII } from "@/lib/piiDetector";
 import type { DraftResult } from "@/lib/workbench";
 import type { ProjectType } from "@/types/brief";
+import { Download, FolderOpen } from "lucide-react";
 import Header, { Footer } from "./Header";
 import PrivacyModal, { LocalToggle, PrivacyNotice, usePrivacy } from "./PrivacyModal";
 import { SESSION_BYTES } from "@/data/sessionLimits";
@@ -18,7 +19,7 @@ const sessionKey = "briefready.session.v1";
 const loadReview = () => import("./review");
 const SplitWorkbench = lazy(loadReview);
 
-export default function Workbench({ children, links }: { links: React.ReactNode; children: React.ReactNode }) {
+export default function Workbench({ children, links, samples, dock }: IntakeContent & { links: React.ReactNode; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -62,7 +63,7 @@ export default function Workbench({ children, links }: { links: React.ReactNode;
       try {
         const stored = sessionStorage.getItem(sessionKey);
         const query = new URLSearchParams(location.search);
-        const sample = samplePresets.find(p => p.id === query.get("preset"));
+        const sample = samples.find(p => p.id === query.get("preset"));
         if (sample && !stored) {
           setRawText(sample.text);
           schedule(query.get("autorun") === "1");
@@ -81,7 +82,7 @@ export default function Workbench({ children, links }: { links: React.ReactNode;
       setReady(true);
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [samples]);
 
   useEffect(() => {
     if (!ready) return;
@@ -216,9 +217,10 @@ export default function Workbench({ children, links }: { links: React.ReactNode;
     <PrivacyModal privacy={privacy} wipe={() => reset(true)}/>
     <main inert={!ready}>
       <div className="sessionTools">
-        <p>Paste a raw client message to separate confirmed scope from assumptions.</p>
-        <button className="quiet" disabled={isAnalyzing || (!rawText && !analysisResult)} onClick={save}>Save session</button>
-        <button className="quiet" disabled={isAnalyzing} onClick={() => openFile.current?.click()}>Open saved session</button>
+        {!reviewing && <div><h2>Turn messy client messages into verified scope.</h2>
+          <p>Check the scope and see what to ask next.</p></div>}
+        <button className="quiet" disabled={isAnalyzing || (!rawText && !analysisResult)} onClick={save}><Download size={15}/>Save session</button>
+        <button className="quiet" disabled={isAnalyzing} onClick={() => openFile.current?.click()}><FolderOpen size={15}/>Open saved session</button>
         <input ref={openFile} hidden type="file" accept=".json" aria-label="Open session JSON" onChange={e => {
           const file = e.target.files?.[0];
           e.target.value = "";
@@ -232,7 +234,7 @@ export default function Workbench({ children, links }: { links: React.ReactNode;
       ? <SplitWorkbench contacts={{ tokens, remember }} result={analysisResult} change={update} localOnly={localOnly} tab={activeTab} setTab={setTab}
           active={activeHighlightId} highlight={highlight} edit={() => reset(false)}
           draft={draft} setDraft={setDraft} copy={copy}/>
-      : <InputWorkspace localOnly={localOnly} onLocal={privacy.toggle} project={project} choose={choose} mask={mask} toggleMask={toggleMask}
+      : <InputWorkspace samples={samples} dock={dock} localOnly={localOnly} onLocal={privacy.toggle} project={project} choose={choose} mask={mask} toggleMask={toggleMask}
           restored={tokens.size && analysisResult?.rawText === rawText ? restorePII(rawText, tokens) : undefined}
           returnToReview={editing && analysisResult ? returnToReview : undefined} text={rawText} change={text => { setRawText(text); setError(""); }}
           loading={isAnalyzing} stage={loadingStage} error={error} analyze={analyze}

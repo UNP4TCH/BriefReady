@@ -17,10 +17,14 @@ export default function Guide() {
   return <InfoShell><h1>How it works</h1>
     {steps.map(([heading, body], i) => (
       <section className="paper guideStep" key={heading}>
-        <h2>0{i + 1} · {heading}</h2>
-        <p>{body}</p>
+        <span className="index">0{i + 1}</span><div><h2>{heading}</h2>
+        <p>{body}</p></div>
       </section>
     ))}
+    <section className="privacyGuide"><h2>What stays on your device?</h2>
+      <p>Files are read locally. Drafts stay in this tab until you clear them or close it. Local Only Mode also keeps the analysis on your device.</p>
+      <p>With AI enabled, Google Gemini receives the text for extraction. A local fallback can run after a failed request.</p>
+    </section>
     <Link prefetch={false} className="primary" href="/">Open Workbench</Link>
   </InfoShell>;
 }

@@ -56,6 +56,8 @@ export default function SplitWorkbench({ contacts, localOnly, result, change, ed
         node.scrollIntoView({ block: "center" });
         return;
       }
+      const row = target?.closest<HTMLDetailsElement>("details.slot");
+      if (row) row.open = true;
       target?.focus({ preventScroll: true });
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
       target?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center" });

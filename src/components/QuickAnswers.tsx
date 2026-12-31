@@ -1,6 +1,6 @@
 export default function QuickAnswers() {
   return <section aria-label="Quick answers" className="answers">
-    <h2>Good questions. Clear answers.</h2>
+    <h2>Quick answers</h2>
     <details><summary>What can I use as project input?</summary>
       <p>Paste any WhatsApp message, email, DM, or notes, or drop a WhatsApp .txt export, an .eml email file, a chat screenshot, or a voice note up to 5 minutes. Every file is read locally on your device before analysis.</p>
     </details>

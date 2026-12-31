@@ -5,10 +5,18 @@ const names = { auto: "Auto", website: "Website", mobile_app: "Mobile app", web_
 export default function ProjectSelector({ value, change, resolved, disabled }: {
   value: ProjectType; change: (v: ProjectType) => void; resolved?: ProjectType; disabled?: boolean;
 }) {
-  return <label className="profile">Project type
-    <select value={value} disabled={disabled} onChange={e => change(e.target.value as ProjectType)}>
-      {Object.entries(names).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-    </select>
-    {value === "auto" && <span>{resolved ? names[resolved] : "Auto picks the checklist from the request"}</span>}
-  </label>;
+  return <fieldset className="profile" disabled={disabled}>
+    <legend>Project type
+      {value === "auto" && <span>{resolved ? names[resolved] : "Auto picks the checklist from the request"}</span>}
+    </legend>
+    <div className="segments">
+      {(Object.keys(names) as ProjectType[]).map(key => (
+        <label key={key}>
+          <input className="sr-only" type="radio" name="projectType" value={key}
+            checked={value === key} onChange={() => change(key)}/>
+          {names[key]}
+        </label>
+      ))}
+    </div>
+  </fieldset>;
 }
