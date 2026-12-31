@@ -5,6 +5,7 @@ export async function readScreenshot(file: File, language: string, update: Progr
     throw new Error("Choose a PNG, JPEG or WebP screenshot.");
   if (file.size > 10 * 1024 ** 2) throw new Error("Choose a screenshot no larger than 10 MB.");
   update("Loading OCR engine…");
+  signal.throwIfAborted();
   const { createWorker } = await import("tesseract.js");
   signal.throwIfAborted();
   const root = location.origin + "/engines";
@@ -18,7 +19,8 @@ export async function readScreenshot(file: File, language: string, update: Progr
       update(status === "recognizing text" ? "Reading text " + number + "%" : "Loading OCR engine…",number);
     },
   });
-  const cancel = () => { void worker.terminate(); };
+  let closing: ReturnType<typeof worker.terminate> | undefined;
+  const cancel = () => { closing ??= worker.terminate(); };
   try {
     signal.throwIfAborted();
     signal.addEventListener("abort", cancel, { once: true });
@@ -26,6 +28,7 @@ export async function readScreenshot(file: File, language: string, update: Progr
     return data.text.trim();
   } finally {
     signal.removeEventListener("abort",cancel);
-    await worker.terminate();
+    cancel();
+    await closing;
   }
 }

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { samplePresets } from "@/data/samplePresets";
-import { maskPII } from "@/lib/piiDetector";
+import { maskPII, type MaskSession } from "@/lib/piiDetector";
 import { reconcileClientReply, resolveReplyConflict, undoReconciliation } from "@/lib/replyLoop";
 import { requestAnalysis } from "./requestAnalysis";
 import type { EditorProps } from "./Editor";
 
-export default function ReplyLoopPanel({ result, change, localOnly }: Omit<EditorProps,"copy"> & { localOnly: boolean }) {
+export default function ReplyLoopPanel({ result, change, contacts, localOnly }: Omit<EditorProps,"copy"> & { contacts: MaskSession; localOnly: boolean }) {
   const [text, set] = useState("");
   const [busy, loading] = useState(false);
   const [error, report] = useState("");
@@ -16,7 +16,7 @@ export default function ReplyLoopPanel({ result, change, localOnly }: Omit<Edito
   useEffect(() => { latest.current = result; }, [result]);
   const summary = result.reconciliation?.summary;
   const sample = samplePresets.find(p => result.rawText.startsWith(p.text)) ?? samplePresets[0];
-  const pii = maskPII(text);
+  const pii = maskPII(text, contacts.tokens, result.rawText);
   async function submit() {
     const controller = new AbortController();
     pending.current = controller;
@@ -25,6 +25,7 @@ export default function ReplyLoopPanel({ result, change, localOnly }: Omit<Edito
       const reply = await requestAnalysis(mask ? pii.masked : text, result.meta.resolvedProjectType, localOnly, controller.signal);
       if (controller.signal.aborted) return;
       change(reconcileClientReply(latest.current, reply));
+      if (mask) contacts.remember(pii.map);
       set("");
     } catch (err) {
       if (!controller.signal.aborted) report(err instanceof Error ? err.message : "Please retry.");
@@ -45,16 +46,16 @@ export default function ReplyLoopPanel({ result, change, localOnly }: Omit<Edito
           onClick={() => change(resolveReplyConflict(result,c.candidate.id,accept))}>
           {accept ? "Accept Client Reply" : "Keep Original"}</button>)}
       </section>)}
-      <button className="quiet" disabled={busy} onClick={() => change(undoReconciliation(result))}>Undo Reconciliation</button>
+      <button type="button" className="quiet" disabled={busy} onClick={() => change(undoReconciliation(result))}>Undo Reconciliation</button>
     </div>}
     {!summary?.conflicts.length && <>
       <label>Client reply<textarea value={text} disabled={busy} onChange={e => set(e.target.value)}/></label>
       <p>{text.length} / 8,000 characters · {localOnly ? "On device" : "AI extraction via Google Gemini"}</p>
-      {!!pii.map.size && <label className="notice"><input type="checkbox" checked={mask}
+      {pii.masked !== text && <label className="notice"><input type="checkbox" checked={mask}
         onChange={e => toggle(e.target.checked)}/>Contact details detected · Mask before sending</label>}
       {(text.length > 8000 || (mask && pii.masked.length > 8000)) && <p role="alert">Shorten your reply to 8,000 characters.</p>}
-      <button className="quiet" disabled={busy} onClick={() => set(sample.sampleReply)}>Load Sample Client Reply</button>
-      <button className="primary" onClick={submit} disabled={busy || text.trim().length < 5 || text.length > 8000 || (mask && pii.masked.length > 8000)}>
+      <button type="button" className="quiet" disabled={busy} onClick={() => set(sample.sampleReply)}>Load Sample Client Reply</button>
+      <button type="button" className="primary" onClick={submit} disabled={busy || text.trim().length < 5 || text.length > 8000 || (mask && pii.masked.length > 8000)}>
         {busy ? "Reconciling…" : "Reconcile Answers"}</button>
     </>}
     {error && <p role="alert">{error}</p>}

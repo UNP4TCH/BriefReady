@@ -14,12 +14,13 @@ const titles = ["Audit Breakdown", "Editable Brief & Checklist", "Client Questio
 export type Tab = typeof tabs[number];
 
 type Props = {
+  contacts: import("@/lib/piiDetector").MaskSession;
   copy: (text: string) => void; draft: string; setDraft: (value: string) => void;
   localOnly: boolean; result: DraftResult; change: (r: DraftResult) => void; edit: () => void;
   active: string; highlight: (id: string) => void; tab: Tab; setTab: (tab: Tab) => void;
 };
 
-export default function SplitWorkbench({ localOnly, result, change, edit, active, highlight, tab, setTab, copy, draft, setDraft }: Props) {
+export default function SplitWorkbench({ contacts, localOnly, result, change, edit, active, highlight, tab, setTab, copy, draft, setDraft }: Props) {
   const [original, setOriginal] = useState(false);
   const [filter, setFilter] = useState("All");
   const [expanded, toggle] = useState(false);
@@ -99,7 +100,7 @@ export default function SplitWorkbench({ localOnly, result, change, edit, active
           {tab === "audit" ? <AuditTab result={result} filter={filter} setFilter={setFilter}
             expanded={expanded} toggle={toggle} cite={c => jump("risk-" + c.start,true,c)} active={active} select={id => jump(id, true)} update={update}/>
             : tab === "brief" ? <BriefTab result={result} change={change} copy={copy} draft={draft} setDraft={setDraft}/>
-            : <QuestionsTab localOnly={localOnly} result={result} change={change} copy={copy}/>}
+            : <QuestionsTab contacts={contacts} localOnly={localOnly} result={result} change={change} copy={copy}/>}
         </div>
       </section>
     </div>

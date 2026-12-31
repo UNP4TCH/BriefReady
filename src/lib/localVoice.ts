@@ -10,6 +10,7 @@ export function validateDuration(seconds: number) {
 }
 
 export async function transcribe(file: File, language: Language, update: Progress, signal: AbortSignal) {
+  if (file.size > 25_000_000) throw new Error("Choose a voice note no larger than 25 MB.");
   if (!globalThis.WebAssembly || !globalThis.AudioContext || !globalThis.OfflineAudioContext)
     throw new Error("This browser lacks audio or WebAssembly support. Try a current browser or paste a transcript.");
   update("Decoding audio on this device…");

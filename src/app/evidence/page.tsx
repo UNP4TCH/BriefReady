@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: { absolute: title }, description, alt
 
 export default function Evidence() {
   const study = stats.roundOne;
+  const metrics = stats.eval;
   return <InfoShell><h1>Evidence &amp; verification</h1>
     <section className="paper"><h2>Why not just ask an AI chat?</h2>
       <p>“Build a modern website quickly”</p><p>“Do not include online payments or a blog”</p>
@@ -20,8 +21,11 @@ export default function Evidence() {
     </section>
     <section className="paper"><h2>How we know it works</h2>
       <p>EvidenceGuard checks the verbatim source span, negation context, relevance to the slot, and vague or historical wording.</p>
-      <p><strong>{stats.tests} automated tests</strong> · {stats.unquotedConfirmations}% unquoted confirmations · {stats.negatedItemsLeakedToChecklist}% negated items leaked to the checklist.</p>
+      <p><strong>{stats.tests} automated tests</strong> in the verified test run.</p>
+      <p>Across {metrics.runs} runs on {metrics.requests} requests, {metrics.unquotedConfirmations} of {metrics.confirmations} confirmations lacked a source quote. {metrics.negatedItemsLeakedToChecklist} of {metrics.exclusionChecks} exclusion checks leaked into the checklist.</p>
+      <p>Passed {metrics.replyChecks} reply checks and {metrics.deadlineChecks} conditional deadline checks.</p>
       <p>These rates describe our fixed test corpus only. Run <code>npm run eval</code> to reproduce them with local rules and simulated adversarial AI output.</p>
+      <h3>Round 1 historical baseline</h3>
       <p>In our Round 1 audit of 10 freelance requests, {study.vague} used vague language, {study.missingHandover} lacked hosting or handover details and {study.missingSignOff} lacked completion criteria. {study.unresolved} of scoping decisions were unresolved.</p>
     </section>
     <section className="paper"><h2>Run it yourself</h2>

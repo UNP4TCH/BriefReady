@@ -26,6 +26,12 @@ export function vagueMatches(text: string) {
 }
 
 export function withoutIdioms(text: string) {
+  text = text.replace(/\bBina\b/g, (word, index) => {
+    const next = text.slice(index + 4);
+    return /^\s+[A-Z][a-z]+/.test(next) ||
+      /^\s+(?:needs|wants|asked|is|has|said)\b/i.test(next) ||
+      /\b(?:for|from|by)\s+$/i.test(text.slice(0,index)) ? " ".repeat(4) : word;
+  });
   return text.replace(/\b(?:(?:no|not)\s+later\s+than|zyada\s+mehenga\s+nahi|not\s+(?:only|sure|like\s+any\s+other|much|over-engineered))\b/gi,
     match => " ".repeat(match.length));
 }
@@ -86,6 +92,14 @@ export function negationSpans(text: string) {
   function scanClause(clause: string, start: number) {
     const cue = matches(withoutIdioms(clause), negative)[0];
     if (!cue) return;
+    if (/^bina$/i.test(cue.phrase)) {
+      const tail = clause.slice(cue.end);
+      const stop = tail.search(/,|\b(?:ke|wali|wala|aur|and|website|app|site|dashboard)\b/i);
+      const end = stop < 0 ? clause.length : cue.end + stop;
+      push(start + cue.start, start + end);
+      if (stop >= 0) scanClause(clause.slice(end), start + end);
+      return;
+    }
     const before = clause.slice(0, cue.start);
     const trailing = /\b(?:is|are|be|was|were|should be|must be|will be)\s*$/i.test(before) ||
       /^(?:unnecessary|excluded|out of scope|not required|not needed|nahi chahiye|mat dalna|mat lagana|zaroorat nahi|zarurat nahi|chahiye nahi|isn['’]t|aren['’]t)$/i.test(cue.phrase);
@@ -95,6 +109,12 @@ export function negationSpans(text: string) {
     push(start + subject, start + clause.length);
   }
   return spans;
+}
+
+export function historicalContext(line: string) {
+  return /\b(?:old|existing|previous|previously|prior|used to|last (?:year|month|week)|was our|currently costs?|formerly|already paid|past project|current website|we have a website)\b/i.test(line) ||
+    (/\b(?:delivered|completed|built|launched|paid|had|was)\b/i.test(line) &&
+      Array.from(line.matchAll(/\b(?:19|20)\d{2}\b/g)).some(m => Number(m[0]) < new Date().getFullYear()));
 }
 
 const patterns = vagueLexicon.concreteAnchorPatterns;

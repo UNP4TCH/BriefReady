@@ -21,7 +21,7 @@ export default function VerbatimPane({ result, active, edit, select }: {
           className={item.classification} onClick={() => select(item.id)}
           onKeyDown={e => { if (["Enter", " "].includes(e.key)) { e.preventDefault(); select(item.id); } }}>
           {text}</mark> : clean ?
-        text.split(new RegExp("(" + whatsappPrefix.source + ")", "im")).map((part,i) => i % 2
+        text.split(new RegExp("(" + whatsappPrefix.source + ")", "gim")).map((part,i) => i % 2
           ? <span className="chatMeta" key={i}>{part}</span> : part) : text)}</div>
   </section>;
 }

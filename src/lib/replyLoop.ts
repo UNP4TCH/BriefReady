@@ -7,7 +7,9 @@ const normalized = (value: string) => value.toLowerCase().replace(/\s+/g," ").tr
 const quantity = /\b\d+[- ](?:page|screen|video|template)s?\b/i;
 function collides(a: VerifiedItem, b: VerifiedItem) {
   if (a.classification === "excluded" || b.classification === "excluded") {
-    return a.classification !== b.classification && sharesConcept(a.verbatimQuote,b.verbatimQuote);
+    const [excluded, fact] = a.classification === "excluded" ? [a,b] : [b,a];
+    return fact.classification !== "excluded" && (sharesConcept(fact.verbatimQuote,excluded.verbatimQuote) ||
+      (fact.slot === "budget_constraints" && /\bbudget\b/i.test(excluded.verbatimQuote)));
   }
   if (a.slot !== b.slot) return false;
   if (a.slot === "core_features") return false;
@@ -22,7 +24,8 @@ function updateSummary(state: DraftResult): DraftResult {
   const history = state.reconciliation!;
   const resolvedSlots = state.slots.filter((s,i) => s.status === "confirmed" &&
     history.before.slots[i].status !== "confirmed").map(s => s.slot);
-  const answered = history.before.questions.filter(q => resolvedSlots.includes(q.slot) && !q.id.includes("-risk-"))
+  const answered = history.before.questions.filter(q => resolvedSlots.includes(q.slot) && !q.id.includes("-risk-") &&
+    !state.questions.some(current => !current.resolvedByReply && current.id === q.id))
     .map(q => state.questions.find(p => p.id === q.id && p.resolvedByReply) ??
       { ...q, resolvedByReply: true, included: false });
   const ids = new Set(answered.map(q => q.id));
@@ -33,7 +36,12 @@ function updateSummary(state: DraftResult): DraftResult {
 }
 
 function apply(state: DraftResult, items: VerifiedItem[], resolved: Set<SlotKey>) {
-  const next = rebuildDraft(state, items.filter(i => !resolved.has(i.slot) || i.classification !== "unclear"));
+  const next = rebuildDraft(state, items.filter(i => {
+    if (!resolved.has(i.slot) || i.classification !== "unclear" || i.manuallyEdited) return true;
+    // A new feature or page count does not answer a design question.
+    if (i.slot !== "budget_constraints" && i.slot !== "hard_deadline") return true;
+    return i.offset.start >= state.meta.replyStarts!.at(-1)!;
+  }));
   return updateSummary(next);
 }
 
@@ -45,14 +53,26 @@ export function reconcileClientReply(original: DraftResult, reply: DraftResult):
   const items = [...prior];
   const conflicts: ReplyConflict[] = [];
   const resolved = new Set<SlotKey>();
-  for (const i of allItems(reply)) {
+  const disputed = reply.scopeRisks.filter(r => r.severity === "contradiction");
+  const incoming = allItems(reply);
+  // ScopeSense can spot a second value the model omitted. Keep that citation open for review.
+  for (const risk of disputed) {
+    if (risk.code === "EXCLUDED_VS_REQUESTED") continue;
+    for (const {start: pos,end,quote} of risk.quotes) {
+      if (incoming.some(i => i.slot === risk.slot && i.offset.start < end && pos < i.offset.end)) continue;
+      incoming.push({ id:"dispute-" + pos, slot:risk.slot, offset:{start:pos,end}, claim:quote,
+        verbatimQuote:quote, source:"fallback", classification:"unclear", originalClassification:"unclear",
+        manuallyEdited:false, downgradedByGuard:false, ambiguityReason:risk.message });
+    }
+  }
+  for (const i of incoming) {
     const candidate = { ...i, id: "reply-" + start + "-" + i.id,
       offset: { start: i.offset.start + start, end: i.offset.end + start } };
     const same = (item: VerifiedItem) => normalized(item.verbatimQuote) === normalized(i.verbatimQuote);
     if (items.some(a => same(a) && a.classification === i.classification &&
       (a.slot === i.slot || i.classification === "excluded"))) continue;
     if (i.classification === "unclear") {
-      if (!prior.some(p => p.slot === i.slot && p.classification === "confirmed")) items.push(candidate);
+      items.push(candidate);
       continue;
     }
     if (i.classification === "missing") continue;
@@ -64,6 +84,12 @@ export function reconcileClientReply(original: DraftResult, reply: DraftResult):
       conflicts.push({ candidate, originalIds: incompatible.map(i => i.id), manualSlot: manual?.slot,
         originalQuote: manual?.value ?? incompatible.map(a => a.verbatimQuote).join("\n"), replyQuote: i.verbatimQuote });
     } else {
+      if (candidate.classification === "confirmed" && disputed.some(r => r.slot === i.slot &&
+          (r.quotes.some(q => q.start < i.offset.end && q.end > i.offset.start) ||
+            ["budget_constraints","hard_deadline"].includes(i.slot)))) {
+        candidate.classification = "unclear";
+        candidate.ambiguityReason = "The client gave conflicting answers. Confirm which applies.";
+      }
       items.push(candidate);
       if (candidate.classification === "confirmed") resolved.add(i.slot);
     }
@@ -79,8 +105,12 @@ export function resolveReplyConflict(state: DraftResult, id: string, accept: boo
   const conflict = history?.summary.conflicts.find(c => c.candidate.id === id);
   if (!history || !conflict) return state;
   const { candidate, originalIds, manualSlot } = conflict;
-  const conflicts = history.summary.conflicts.filter(c => c !== conflict).map(c => accept
-    ? { ...c, originalIds: c.originalIds.filter(key => !originalIds.includes(key)) } : c);
+  const conflicts = history.summary.conflicts.filter(c => c !== conflict).map(c => {
+    if (!accept || !(c.originalIds.some(key => originalIds.includes(key)) ||
+      (manualSlot && manualSlot === c.manualSlot))) return c;
+    const ids = c.originalIds.filter(key => !originalIds.includes(key));
+    return { ...c, originalIds: [...ids, candidate.id], originalQuote: candidate.verbatimQuote, manualSlot: undefined };
+  });
   const changed = { ...state, reconciliation: { ...history, summary: { ...history.summary, conflicts } } };
   if (!accept) return changed;
   const remaining = allItems(state).filter(i => !originalIds.includes(i.id));

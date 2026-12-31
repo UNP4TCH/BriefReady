@@ -4,7 +4,7 @@ import { normalizeInput } from "../src/lib/inputNormalizer";
 import { buildFallbackExtractions } from "../src/lib/localScanner";
 import { runEvidenceGuard } from "../src/lib/evidenceGuard";
 import { buildAuditResult } from "../src/lib/auditEngine";
-import { evidenceStats } from "../src/data/evidenceStats";
+import { reconcileClientReply } from "../src/lib/replyLoop";
 import type { LlmExtractedItem } from "../src/types/brief";
 
 const excluded: Record<string,string[]> = {
@@ -59,8 +59,37 @@ export function runEval() {
   }
   if (!confirmations || !exclusionChecks || unquotedConfirmations || negatedItemsLeakedToChecklist)
     throw new Error("Evidence checks failed");
+  function audit(text: string, mode: "ai" | "fallback" = "fallback") {
+    const input = normalizeInput(text);
+    return buildAuditResult(input, runEvidenceGuard(text, mode === "ai" ? [] :
+      buildFallbackExtractions(input).extractions, mode), [], mode, { requestId:"eval", analyzedAt:"fixture", latencyMs:0 });
+  }
+  const conflicts = [["Home page.", "No home page."], ["Pricing plans.", "No pricing plans."],
+    ["Website with appointment inquiry form.", "Actually, do not include appointment inquiry form."],
+    ["Budget ₹40000.", "No budget."]];
+  const disputed = ["Budget ₹40000. Budget ₹25000.", "We need 3 pages. We need 8 pages."];
+  let replyChecks = 0, deadlineChecks = 0;
+  for (const [original, reply] of conflicts) {
+    const next = reconcileClientReply(audit(original),audit(reply));
+    if (!next.reconciliation?.summary.conflicts.length) throw new Error("Missing reply conflict");
+    replyChecks++;
+  }
+  for (const reply of disputed) {
+    const next = reconcileClientReply(audit("Website."),audit(reply));
+    if (!next.scopeRisks.some(r => r.severity === "contradiction") ||
+      !next.questions.some(q => q.included && q.priority === 1 && q.id.includes("-risk-")))
+      throw new Error("Missing reply clarification");
+    replyChecks++;
+  }
+  for (const cue of ["If approved", "Maybe", "Pending approval", "Subject to sign-off"]) {
+    for (const mode of ["ai","fallback"] as const) {
+      if (!audit(cue + ", launch by 20 January.", mode).briefFields[3].isToBeConfirmed)
+        throw new Error("Conditional deadline confirmed");
+      deadlineChecks++;
+    }
+  }
   return { requests: cases.length, runs: cases.length*2, confirmations, unquotedConfirmations, exclusionChecks,
-    negatedItemsLeakedToChecklist, automatedTests: evidenceStats.tests, roundOne: evidenceStats.roundOne };
+    negatedItemsLeakedToChecklist, replyChecks, deadlineChecks };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.stdout.write(JSON.stringify(runEval(),null,2)+"\n");

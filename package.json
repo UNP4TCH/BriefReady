@@ -15,6 +15,8 @@
   "dependencies": {
     "@google/genai": "^3.12.0",
     "@huggingface/transformers": "^4.4.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/hin": "^1.0.0",
     "lucide-react": "^1.97.0",
     "next": "^16.0.0",
     "react": "^19.2.0",
@@ -24,8 +26,6 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
-    "@tesseract.js-data/eng": "^1.0.0",
-    "@tesseract.js-data/hin": "^1.0.0",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",

@@ -2,7 +2,7 @@ import { sharesConcept } from "./scopeSense";
 import type { LlmExtractedItem, QuarantinedItem, SlotKey, VerifiedItem } from "@/types/brief";
 import { getProjectProfile, resolveProfile, type ProjectType } from "./projectProfiles";
 import { messageBody, normalizeInput } from "./inputNormalizer";
-import { clauseText, datePattern, hasNegation, negationSpans, pivot, scanLocal, vagueMatches, withoutIdioms } from "./localScanner";
+import { historicalContext, clauseText, datePattern, hasNegation, negationSpans, pivot, scanLocal, vagueMatches, withoutIdioms } from "./localScanner";
 
 export function quoteOffsets(rawText: string, quote: string) {
   const trimmed = quote.trim();
@@ -30,7 +30,7 @@ export function hasPrecedingNegation(rawText: string, start: number) {
   for (const hit of context.matchAll(new RegExp(pivot.source, "gi"))) {
     if (hit.index < prefix.length) boundary = hit.index + hit[0].length;
   }
-  const clause = prefix.slice(boundary);
+  const clause = prefix.slice(boundary).replace(/\bbina\b.*$/i, ""); // Bina scope is checked by negationSpans.
   return hasNegation((clause.match(/[\p{L}\d'’]+/gu) ?? []).slice(-5).join(" "));
 }
 
@@ -63,7 +63,8 @@ const instruction = /\b(?:ignore (?:all |any )?(?:prior|previous|above)|system p
 
 function uncertainty(text: string, start: number, end: number) {
   const safe = clauseText(messageBody(text));
-  const before = safe.slice(0, start).split(/[.!?;\n\0]/).at(-1)!.split(pivot).at(-1)!;
+  const leading = safe.slice(0, start).split(/[.!?;\n\0]/).at(-1)!;
+  const before = leading.split(pivot).at(-1)!;
   const after = safe.slice(end).split(/[.!;\n\0]/, 1)[0].split(pivot, 1)[0];
   const context = before + safe.slice(start, end) + after;
   for (const [token] of context.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)) {
@@ -71,15 +72,24 @@ function uncertainty(text: string, start: number, end: number) {
     if (!Number.isFinite(date.getTime()) || !date.toISOString().startsWith(token))
       return "Confirm the calendar date.";
   }
-  const clause = context
-    .replace(/\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}-\d{1,2}-\d{2,4}\b/g, " DATE ")
-    .replace(/\b(?:may\s+\d{1,4}|\d{1,2}\s+may)\b/gi, " DATE ");
-  if (/\b(?:old|existing|previous|previously|prior|used to|last (?:year|month|week)|was our|currently costs?|formerly|already paid|past project|current website|we have a website)\b/i.test(clause))
+  if (historicalContext(context))
     return "This may describe past or existing work. Confirm the new scope.";
-  // Scope tentative wording to its own clause. An approximate budget does not soften a separate hard date.
-  const deadline = !/around|approx|tentative|budget|[₹$]/i.test(safe.slice(start,end)) && datePattern.test(safe.slice(start, end)) &&
-    /\b(?:(?:no|not) later than|by|on or before|before)\s*$/i.test(context.slice(0, context.search(datePattern)).trimEnd());
-  const decision = deadline ? clause.split(/\band\b|[,;]/i).find(part => /DATE/.test(part) || datePattern.test(part)) ?? clause : clause;
+  const quote = safe.slice(start, end);
+  const date = quote.match(datePattern);
+  let decision = context;
+  if (date) {
+    // Preserve conditional clauses, even across commas. Only isolate independent cost qualifiers.
+    const anchor = before.length + date.index!;
+    const left = context.slice(0,anchor);
+    const right = context.slice(anchor + date[0].length);
+    const prior = left.split(/,\s*(?!\d)|\band\b/i);
+    if (prior.slice(0,-1).some(p => /budget|cost|[$₹€£]|\b(?:rs|inr|usd)\b/i.test(p)))
+      decision = prior.at(-1)! + date[0] + right;
+    if (/\b(?:if|pending|assuming|subject to|maybe|might|possibly|probably|delay(?:ed)?|tentative(?:ly)?)\b/i.test(leading + quote + after))
+      return "Confirm the conditional or tentative deadline.";
+  }
+  decision = decision.replace(/\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}-\d{1,2}-\d{2,4}\b/g, " DATE ")
+    .replace(/\b(?:may\s+\d{1,4}|\d{1,2}\s+may)\b/gi, " DATE ");
   if (/\b(?:may|could|ideally|nice[ -]to[ -]have|tbd|probably|potentially|tentatively|approx|approximately|roughly|around|not sure)\b|~|\babout\s*(?:Rs·?|INR|USD|EUR|[$₹€£])?\s*\d/i.test(decision))
     return "The client used tentative or approximate wording.";
   if (/\b(?:maybe|possibly|optional|might|considering|perhaps|if|either|or|example|e\.g)\b|\?/i.test(decision.replace(/on or before/gi, "by")))
@@ -100,11 +110,15 @@ export function runEvidenceGuard(rawText: string, extractions: LlmExtractedItem[
   const negatives = scan.negationSpans;
   const candidates = [...extractions];
   if (source === "ai") {
+    const ranges = extractions.flatMap(i => quoteOffsets(rawText,i.verbatimQuote));
     // Recover omitted hard deadline anchors and mixed-language ambiguity cues.
     for (const hit of scan.concreteAnchors) {
       if (hit.slot !== "hard_deadline" || !/\b(?:(?:no|not) later than|by|on or before|before)\s*$/i.test(body.slice(0, hit.start))) continue;
-      if (!extractions.some(i => i.slot === hit.slot && i.verbatimQuote.includes(hit.phrase) && !/around|approx|budget|[₹$]/i.test(i.verbatimQuote) && i.classification === "confirmed")) {
-        candidates.unshift({ slot: hit.slot, classification: "confirmed", claim: hit.phrase, verbatimQuote: hit.phrase });
+      const covered = ranges.some(o => o.start <= hit.start && hit.end <= o.end);
+      if (!covered) {
+        const ambiguityReason = uncertainty(rawText, hit.start, hit.end);
+        candidates.push({ slot: hit.slot, classification: ambiguityReason ? "unclear" : "confirmed",
+          claim: hit.phrase, verbatimQuote: hit.phrase, ambiguityReason });
       }
     }
     for (const hit of scan.vagueMatches) {
@@ -121,7 +135,7 @@ export function runEvidenceGuard(rawText: string, extractions: LlmExtractedItem[
       if (!range) continue;
       for (const hit of scan.concreteAnchors) {
         const key = hit.slot + ":" + hit.phrase.toLowerCase();
-        if (hit.start >= range.start && hit.end <= range.end && hit.slot === item.slot &&
+        if (hit.slot !== "hard_deadline" && hit.start >= range.start && hit.end <= range.end && hit.slot === item.slot &&
             !added.has(key) && !containsUnanchoredVagueTerm(hit.phrase)) {
           added.add(key);
           candidates.push({ ...item, claim: hit.phrase, verbatimQuote: hit.phrase });

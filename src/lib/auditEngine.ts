@@ -126,11 +126,15 @@ export function buildAuditResult(
   const deliverablesChecklist = checklistFacts(verified).map(i => ({
     id: "task-" + i.id, text: i.verbatimQuote, checked: false, linkedItemId: i.id, manuallyAdded: false,
   }));
-  const exclusions = verified.filter(i => i.classification === "excluded");
-  const firstMessage = run.meta?.replyStarts?.[0];
-  const scopeRisks = analyzeScopeRisks(input.rawText.slice(0, firstMessage), slots.map(s => ({
-    ...s, items: s.items.filter(i => !firstMessage || i.offset.start < firstMessage),
-  })), exclusions.filter(i => !firstMessage || i.offset.start < firstMessage));
+  const unique = new Set<string>();
+  const exclusions = verified.filter(i => {
+    if (i.classification !== "excluded") return false;
+    const name = i.verbatimQuote.toLowerCase().replace(/\s+/g, " ");
+    if (unique.has(name)) return false;
+    unique.add(name);
+    return true;
+  });
+  const scopeRisks = analyzeScopeRisks(input.rawText, slots, exclusions, !!run.meta?.replyStarts?.length);
   return AnalysisResultSchema.parse({
     requestId: run.requestId, analyzedAt: run.analyzedAt, rawText: input.rawText,
     engineMode, fallbackReason: engineMode === "fallback" ? run.fallbackReason ?? "Local rule scanner" : undefined,

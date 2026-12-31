@@ -28,7 +28,7 @@ export function LocalToggle({ active, toggle, disabled }: { active: boolean; tog
 
 export default function PrivacyModal({ privacy, wipe }: { privacy: ReturnType<typeof usePrivacy>; wipe: () => void }) {
   const { dialog, localOnly, toggle } = privacy;
-  return <dialog ref={dialog} role="dialog" aria-modal="true" aria-labelledby="privacyTitle" className="paper privacyModal">
+  return <dialog ref={dialog} aria-labelledby="privacyTitle" className="paper privacyModal">
     <h2 id="privacyTitle">Privacy and your data</h2>
     <h3>On your device</h3>
     <p>WhatsApp exports, email files, screenshots and voice notes are read in your browser. Raw files stay on this device.

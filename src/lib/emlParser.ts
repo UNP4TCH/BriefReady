@@ -12,7 +12,8 @@ function splitPart(value: string) {
 }
 
 function decode(input: string, encoding: string, charset = "utf-8") {
-  const decoder = new TextDecoder(charset);
+  let decoder: TextDecoder;
+  try { decoder = new TextDecoder(charset); } catch { decoder = new TextDecoder(); }
   if (/^(?:b|base64)$/i.test(encoding)) {
     return decoder.decode(Uint8Array.from(atob(input.replace(/\s+/g,"")), c => c.charCodeAt(0)));
   }
@@ -28,12 +29,37 @@ function decodeHeader(text = "") {
 
 function stripHTML(html: string) {
   const entities: Record<string,string> = { amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" ",rsquo:"’",ndash:"–",mdash:"—" };
-  return html.replace(/<!--[\s\S]*?-->/g,"").replace(/<(style|script|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,"")
-    .replace(/<\/?(?:div|p|br|li|tr|h[1-6])\b[^>]*>/gi,"\n").replace(/<[^>]+>/g,"")
-    .replace(/&(#x[a-f0-9]+|#\d+|[a-z]+);/gi, (entity, code: string) => {
+  const parts: string[] = [];
+  let cursor = 0;
+  while (cursor < html.length) {
+    const start = html.indexOf("<", cursor);
+    if (start < 0) { parts.push(html.slice(cursor)); break; }
+    parts.push(html.slice(cursor, start));
+    if (html.startsWith("<!--", start)) {
+      if (html.indexOf(">", start + 4) < 0) break;
+      const end = html.indexOf("-->", start + 4);
+      if (end < 0) break;
+      cursor = end + 3;
+      continue;
+    }
+    const tag = html.slice(start, start + 12);
+    if (!/^<[a-z!/?]/i.test(tag)) { parts.push("<"); cursor = start + 1; continue; }
+    const end = html.indexOf(">",start + 1);
+    if (end < 0) break;
+    cursor = end + 1;
+    const hidden = /^<(style|script|head)\b/i.exec(tag);
+    if (hidden) {
+      if (html.indexOf("/",cursor) < 0) break;
+      const close = new RegExp("</" + hidden[1] + "\\s*>", "gi");
+      close.lastIndex = cursor;
+      if (!close.exec(html)) break;
+      cursor = close.lastIndex;
+    } else if (/^<\/?(?:div|p|br|li|tr|h[1-6])\b/i.test(tag)) parts.push("\n");
+  }
+  return parts.join("").replace(/&(#x[a-f0-9]+|#\d+|[a-z]+);/gi, (entity, code: string) => {
       if (!code.startsWith("#")) return entities[code.toLowerCase()] ?? entity;
       const n = /^#x/i.test(code) ? parseInt(code.slice(2),16) : Number(code.slice(1));
-      return n <= 0x10ffff ? String.fromCodePoint(n) : entity;
+      return n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : entity;
     });
 }
 
@@ -44,16 +70,28 @@ function extract(part: ReturnType<typeof splitPart>, depth: number): { plain: bo
   if (/^multipart\//i.test(type)) {
     const bound = type.match(/boundary\s*=\s*(?:"([^"]+)"|([^;\s]+))/i);
     if (!bound) return;
-    const sections = ("\n"+body).split("\n--"+(bound[1] ?? bound[2])).slice(1);
-    let fallback;
-    for (const section of sections) {
-      if (section.startsWith("--")) break;
-      if (!section.includes("\n\n")) continue;
-      const found = extract(splitPart(section.trimStart()),depth+1);
-      if (found?.plain && found.text.trim()) return found;
-      if (found && !fallback) fallback = found;
+    const delimiter = "--" + (bound[1] ?? bound[2]);
+    const alternative = /^multipart\/alternative\b/i.test(type);
+    const parts: { plain: boolean; text: string }[] = [];
+    let start = -1;
+    for (const line of body.matchAll(/^--[^\n]*/gm)) {
+      const value = line[0].trimEnd();
+      if (value !== delimiter && value !== delimiter + "--") continue;
+      if (start >= 0) {
+        const section = body.slice(start, line.index);
+        if (section.includes("\n\n")) {
+          const found = extract(splitPart(section),depth+1);
+          if (found?.text.trim()) {
+            if (alternative && found.plain) return found;
+            parts.push({ ...found, text: found.text.trim() });
+          }
+        }
+      }
+      if (value.endsWith("--") && value !== delimiter) break;
+      start = line.index + line[0].length + 1;
     }
-    return fallback;
+    if (alternative) return parts[0];
+    return { plain: parts.every(p => p.plain), text: parts.map(p => p.text).join("\n\n") };
   }
   if (!/^text\/(?:html|plain)\b/i.test(type)) return;
   const plain = /^text\/plain/i.test(type);
@@ -62,7 +100,8 @@ function extract(part: ReturnType<typeof splitPart>, depth: number): { plain: bo
 }
 
 export function parseEml(input: string) {
-  const part = splitPart(input.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n"));
+  const raw = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
+  const part = splitPart(raw.includes("\r") ? raw.replace(/\r\n?/g,"\n") : raw);
   const { headers } = part;
   const body = extract(part,0)?.text.replace(/\r\n?/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
   if (!body) throw new Error("No readable message body. Try pasting the email text.");

@@ -9,7 +9,7 @@ export default function BriefTab({ result, change, copy, draft, setDraft }: Edit
 }) {
   const checklist = useRef<HTMLElement>(null);
   const { briefFields, deliverablesChecklist: tasks } = result;
-  function updateTask(id: string, patch: Partial<DeliverableChecklistItem>) {
+  function updateTask(id: string, patch: Partial<DeliverableChecklistItem> & { manuallyEdited?: boolean }) {
     change({ ...result, deliverablesChecklist: tasks.map(t => t.id === id ? { ...t, ...patch } : t) });
   }
   return <div className="editorSheet">
@@ -59,7 +59,8 @@ export default function BriefTab({ result, change, copy, draft, setDraft }: Edit
         <input type="checkbox" checked={task.checked} aria-label={"Complete item " + (index + 1)}
           onChange={e => updateTask(task.id, { checked: e.target.checked })}/>
         <div>
-          <Editor label={"Checklist item " + (index + 1)} value={task.text} change={text => updateTask(task.id, { text })}/>
+          <Editor label={"Checklist item " + (index + 1)} value={task.text} change={text => updateTask(task.id, { text, manuallyEdited: true })}/>
+          {task.manuallyEdited && !task.manuallyAdded && <span className="edited">Edited by you</span>}
           {task.manuallyAdded && <span className="edited"><PencilLine size={13}/>Added manually</span>}
         </div>
         <button className="danger" aria-label={"Delete item " + (index + 1)}

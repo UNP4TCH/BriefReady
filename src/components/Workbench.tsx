@@ -9,6 +9,7 @@ import type { DraftResult } from "@/lib/workbench";
 import type { ProjectType } from "@/types/brief";
 import Header, { Footer } from "./Header";
 import PrivacyModal, { LocalToggle, usePrivacy } from "./PrivacyModal";
+import { SESSION_BYTES } from "@/data/sessionLimits";
 import type { SavedSession } from "@/lib/sessionFile";
 import InputWorkspace from "./InputWorkspace";
 import type { Tab } from "./SplitWorkbench";
@@ -196,7 +197,7 @@ export default function Workbench({ children, links }: { links: React.ReactNode;
     const id = ++fileJob.current;
     fileProblem("");
     try {
-      if (!file.name.toLowerCase().endsWith(".json") || file.size > 5000000) throw new Error();
+      if (!file.name.toLowerCase().endsWith(".json") || file.size > SESSION_BYTES) throw new Error();
       const { parseSessionFile } = await loadReview();
       const saved = await parseSessionFile(await file.text());
       if (id !== fileJob.current) return;
@@ -227,7 +228,7 @@ export default function Workbench({ children, links }: { links: React.ReactNode;
       </div>
       {fileError && <p role="alert">{fileError}</p>}
       <Suspense key={generation} fallback={<p role="status">Loading review…</p>}>{reviewing
-      ? <SplitWorkbench result={analysisResult} change={update} localOnly={localOnly} tab={activeTab} setTab={setTab}
+      ? <SplitWorkbench contacts={{ tokens, remember }} result={analysisResult} change={update} localOnly={localOnly} tab={activeTab} setTab={setTab}
           active={activeHighlightId} highlight={highlight} edit={() => reset(false)}
           draft={draft} setDraft={setDraft} copy={copy}/>
       : <InputWorkspace localOnly={localOnly} onLocal={privacy.toggle} project={project} choose={choose} mask={mask} toggleMask={toggleMask}

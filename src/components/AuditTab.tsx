@@ -1,3 +1,5 @@
+import { negationSpans } from "@/lib/localScanner";
+import { evidenceSegment } from "@/lib/workbench";
 import { AlertTriangle, Ban, CheckCircle2, CircleDashed, PencilLine, ShieldAlert, Quote } from "lucide-react";
 import type { AnalysisResult, SlotAudit, VerifiedItem } from "@/types/brief";
 import { isNegatedQuote, resolveQuoteOffset, isRelevant } from "@/lib/evidenceGuard";
@@ -20,6 +22,7 @@ type Props = {
 };
 
 export default function AuditTab({ result, cite, active, filter, setFilter, select, update, expanded, toggle }: Props) {
+  const excludedSpans = negationSpans(result.rawText);
   const filters = ["All", "Confirmed", "Unclear", "Missing", "Exclusions"];
   if (result.quarantined.length) filters.push("Quarantined");
   const all = filter === "All";
@@ -36,12 +39,15 @@ export default function AuditTab({ result, cite, active, filter, setFilter, sele
       <details className="proof">
         <summary>Evidence</summary>
         <blockquote>{item.verbatimQuote}</blockquote>
+        {status === "excluded" && excludedSpans.filter(o => o.start !== start &&
+          o.phrase.toLowerCase() === item.verbatimQuote.toLowerCase()).map(o =>
+          <p key={o.start}>Repeated citation · Chars {o.start}–{o.end}</p>)}
         <p>Chars {start}–{end} · <span className="edited">{provenance}</span></p>
         <ul>
           <li>Verbatim offset match · {result.rawText.slice(start,end) === item.verbatimQuote ? "✓ Passed" : "Review"}</li>
-          <li>Negation window · {status === "excluded" ? "Exclusion" : isNegatedQuote(result.rawText,item.verbatimQuote) ? "Conflict" : "✓ Passed"}</li>
+          <li>Negation window · {status === "excluded" ? "Exclusion" : isNegatedQuote(evidenceSegment(result, item.offset.start),item.verbatimQuote) ? "Conflict" : "✓ Passed"}</li>
           <li>Slot relevance · {isRelevant(item.slot,item.verbatimQuote,result.meta.resolvedProjectType) ? "✓ Passed" : "Check context"}</li>
-          <li>Vague or historical wording · {item.guardNote ? "Downgraded · " + item.guardNote : item.ambiguityReason ?? "✓ Passed"}</li>
+          <li>Vague or historical wording · {item.guardNote ? (item.manuallyEdited ? "Original guard assessment (overridden) · " : "Downgraded · ") + item.guardNote : item.ambiguityReason ?? "✓ Passed"}</li>
         </ul>
         {item.manuallyEdited && <p>Originally {item.originalClassification} → Edited by you to {status}</p>}
       </details>

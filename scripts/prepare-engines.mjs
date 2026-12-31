@@ -22,8 +22,11 @@ await copyFile("node_modules/tesseract.js-core/LICENSE", output + "/core-license
 // Comment them out in the generated copy only. Keep all binary section offsets intact.
 const hindi = output + "/hin.traineddata.gz";
 const dictionary = gunzipSync(await readFile(hindi));
+if (dictionary.length < 4 + 18 * 8) throw new Error("Truncated Hindi data header");
 const configStart = Number(dictionary.readBigInt64LE(4));
 const configEnd = Number(dictionary.readBigInt64LE(4 + 17 * 8));
+if (configStart < 4 + 18 * 8 || configEnd <= configStart || configEnd > dictionary.length)
+  throw new Error("Invalid Hindi configuration offsets");
 const config = dictionary.subarray(configStart, configEnd);
 for (const option of ["classify_misfit_junk_penalty", "merge_fragments_in_matrix"]) {
   const index = config.indexOf("\n" + option + " ");

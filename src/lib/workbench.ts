@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AnalysisResultSchema, BriefFieldSchema, SlotKeySchema, VerifiedItemSchema, type ProjectType, type SlotKey, DeliverableChecklistItemSchema, SEVEN_SLOTS, type ClientQuestion, type SlotAudit, type VerifiedItem } from "@/types/brief";
 import { buildAuditResult, checklistFacts } from "./auditEngine";
 import { normalizeInput } from "./inputNormalizer";
-import { isNegatedQuote, resolveQuoteOffset } from "./evidenceGuard";
+import { runEvidenceGuard, isNegatedQuote, resolveQuoteOffset } from "./evidenceGuard";
 
 const priority = { excluded: 3, unclear: 2, confirmed: 1, missing: 0 };
 
@@ -29,9 +29,11 @@ export function sliceHighlights(text: string, items: VerifiedItem[]) {
 }
 
 // Browser-only history. Demoted tasks stay out of the active checklist and all exports.
+const Task = DeliverableChecklistItemSchema.extend({ manuallyEdited: z.boolean().optional() });
 const Snapshot = AnalysisResultSchema.extend({
   briefFields: z.array(BriefFieldSchema.extend({ needsReconfirmation: z.boolean().optional() })).length(7),
-  pausedTasks: z.record(z.string(), DeliverableChecklistItemSchema.nullable()).optional(),
+  deliverablesChecklist: z.array(Task),
+  pausedTasks: z.record(z.string(), Task.nullable()).optional(),
 });
 
 const conflictSchema = z.object({
@@ -143,7 +145,7 @@ export function evidenceSegment(saved: DraftResult, start: number) {
   return saved.rawText.slice(from, to ? to - separator.length : undefined);
 }
 
-export function restoreReview(saved: DraftResult): DraftResult {
+export function restoreReview(saved: DraftResult, strictMetrics = false): DraftResult {
   const items = saved.slots.flatMap(slot => slot.items);
   const verified = [...items, ...saved.exclusions];
   const starts = saved.meta.replyStarts ?? [];
@@ -153,7 +155,7 @@ export function restoreReview(saved: DraftResult): DraftResult {
   });
   const history = saved.reconciliation;
   if (history) {
-    const before = restoreReview(history.before);
+    const before = restoreReview(history.before, strictMetrics);
     if (!saved.rawText.startsWith(history.before.rawText + separator) ||
         starts.at(-1) !== history.before.rawText.length + separator.length ||
         history.summary.conflicts.some(({ candidate: c, replyQuote, originalIds }) =>
@@ -175,16 +177,36 @@ export function restoreReview(saved: DraftResult): DraftResult {
       (classification === "confirmed" && isNegatedQuote(evidenceSegment(saved, offset.start), verbatimQuote)))) {
     throw new Error("Inconsistent saved evidence");
   }
+  const candidates = history?.summary.conflicts.map(c => c.candidate) ?? [];
+  for (const i of [...verified, ...candidates]) {
+    if (i.manuallyEdited || i.classification === "missing") continue;
+    const segment = evidenceSegment(saved, i.offset.start);
+    const from = starts.filter(n => n <= i.offset.start).at(-1) ?? 0;
+    const { verified: checked } = runEvidenceGuard(segment, [{ ...i, classification: i.classification }],
+      "fallback", saved.meta.selectedProjectType);
+    if (i.classification === "confirmed" && !checked.some(f => f.classification === "confirmed" &&
+      f.offset.start + from === i.offset.start && f.verbatimQuote === i.verbatimQuote))
+      throw new Error("Unverified saved confirmation");
+  }
   const rebuilt = buildAuditResult(normalizeInput(saved.rawText), { verified, quarantined: saved.quarantined },
     [], saved.engineMode, { ...saved, latencyMs: saved.meta.latencyMs });
+  if (strictMetrics && (saved.confirmedSlotCount !== rebuilt.confirmedSlotCount || saved.readinessVerdict !== rebuilt.readinessVerdict ||
+    saved.slots.some((s,i) => s.status !== rebuilt.slots[i].status))) throw new Error("Inconsistent readiness");
   for (const slot of rebuilt.slots) {
     slot.items.push(...items.filter(i => i.slot === slot.slot && i.classification === "missing"));
   }
-  const allowed = new Set(rebuilt.deliverablesChecklist.map(t => t.linkedItemId));
+  const allowed = new Map(rebuilt.deliverablesChecklist.map(t => [t.linkedItemId,t]));
+  const pausedTasks = saved.pausedTasks && Object.fromEntries(Object.entries(saved.pausedTasks).map(([id,t]) => {
+    const item = items.find(i => i.id === id);
+    if (!item) return [id, null]; // Superseded by an accepted client reply.
+    if (t && t.linkedItemId !== id) throw new Error("Invalid paused task");
+    return [id, !t || t.manuallyEdited ? t : { ...t, text: item.verbatimQuote }];
+  }));
   return {
-    ...rebuilt, reconciliation: saved.reconciliation, projectTitle: saved.projectTitle, pausedTasks: saved.pausedTasks,
+    ...rebuilt, reconciliation: saved.reconciliation, projectTitle: saved.projectTitle, pausedTasks,
     briefFields: rebuilt.briefFields.map((f, i) => saved.briefFields[i].manuallyEdited ? saved.briefFields[i] : f),
-    deliverablesChecklist: saved.deliverablesChecklist.filter(t => t.manuallyAdded || allowed.has(t.linkedItemId)),
+    deliverablesChecklist: saved.deliverablesChecklist.filter(t => t.manuallyAdded || allowed.has(t.linkedItemId))
+      .map(t => t.manuallyAdded || t.manuallyEdited ? t : { ...allowed.get(t.linkedItemId)!, checked: t.checked }),
     questions: reconcileQuestions(saved.questions, rebuilt.questions),
   };
 }

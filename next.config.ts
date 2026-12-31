@@ -14,7 +14,8 @@ const securityHeaders = [
       "img-src 'self' data: blob:",
       "font-src 'self' data:",
       "worker-src 'self' blob:",
-      "connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net",
+      // Whisper model metadata and the verified redirect for both quantized weights.
+      "connect-src 'self' blob: data: https://huggingface.co https://us.aws.cdn.hf.co",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'"

@@ -5,7 +5,7 @@ import { sliceChoices, sliceWhatsApp, type ChatSlice } from "@/lib/whatsappImpor
 const accepts = [".txt", ".eml", ".png,.jpg,.jpeg,.webp", ".mp3,.wav,.ogg,.m4a,.opus,.webm"];
 const formats = ["Open a WhatsApp export (.txt)", "Import an email (.eml / Gmail)", "Read a screenshot", "Transcribe a voice note"];
 const notes = ["Export chat → Without media. Read locally.", "Email file (.eml), Gmail guide, or try a sample email.",
-  "Chat or email image. Read locally.", "Up to 5 min, heard on device (~80 MB first use, cached in your browser)."];
+  "Chat or email image. Read locally.", "Up to 5 min / 25 MB, heard on device (~80 MB first use, cached in your browser)."];
 
 export default function LocalIntakeHub({ change, disabled, lock }: {
   change: (v: string) => void; disabled: boolean; lock: (v: boolean) => void;
@@ -63,6 +63,7 @@ export default function LocalIntakeHub({ change, disabled, lock }: {
         } else if (!signal.aborted) {
           const chat = parseWhatsApp(raw);
           const text = chat.join("\n");
+          if (!chat.length) throw new Error("No readable messages in this export.");
           if (text.length > 8000 || raw.length > 8000) {
             setMessages(chat); show("Choose a smaller slice. Only complete messages will be inserted.");
           } else insert(text,"WhatsApp messages read locally.");
@@ -77,8 +78,8 @@ export default function LocalIntakeHub({ change, disabled, lock }: {
     } catch (e) {
       if (!signal.aborted) {
         show("");
-        report(type === 2 ? (file && file.size > 10 * 1024 ** 2 ? "Choose a screenshot no larger than 10 MB."
-          : "Couldn’t read this image. Check your connection and try a clear PNG, JPEG or WebP, or paste the text.")
+        report(e instanceof Error && /^(Choose |No readable|Cannot decode|This browser)/.test(e.message)
+          ? e.message : type === 2 ? "Couldn’t read this image. Try a clear PNG, JPEG or WebP."
           : type === 3 && e instanceof Error ? e.message : "Couldn’t read this export. Check the format and size or paste the text.");
       }
     } finally {
@@ -124,7 +125,10 @@ export default function LocalIntakeHub({ change, disabled, lock }: {
     {!!messages.length && <div>
       <label>Chat range <select value={slice} onChange={e => select(e.target.value as ChatSlice)}>
         {sliceChoices.map(name => <option key={name}>{name}</option>)}</select></label>
-      <p>{part.count} messages · {part.text.length} / 8,000 characters{part.limited && " · Limited to the most recent complete messages that fit."}</p>
+      {part.oversized && <div><p>A single message exceeds 8,000 characters. Its ending will be omitted if you load the beginning.</p>
+        <button type="button" disabled={disabled} onClick={() => insert(part.oversized!.slice(0,8000),
+          "Loaded only the beginning. Review omitted details before analyzing.")}>Load first 8,000 characters</button></div>}
+      {!!part.count && <p>{part.count} messages · {part.text.length} / 8,000 characters{part.limited && " · Limited to the most recent complete messages that fit."}</p>}
       <button className="quiet" type="button" disabled={!part.count || disabled} onClick={() => insert(part.text,"Selected chat loaded locally.")}>Use selected messages</button>
     </div>}
     {long && <div><label>Local preview · {long.length} characters<textarea value={long} onChange={e => preview(e.target.value)}/></label>
