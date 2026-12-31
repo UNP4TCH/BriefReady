@@ -1,4 +1,4 @@
-import { analyzeScopeRisks } from "./scopeSense";
+import { analyzeScopeRisks, conflictReason } from "./scopeSense";
 import { getProjectProfile, resolveProfile, type ProjectType } from "./projectProfiles";
 import type { ScopeRiskItem } from "@/types/brief";
 import {
@@ -109,6 +109,32 @@ export function buildAuditResult(
     return { slot, label: profile.labels[slot] ?? SLOT_META[slot].label, items, status,
       missingReason: status === "missing" ? "No verified requirement found." : undefined };
   });
+  const unique = new Set<string>();
+  const exclusions = verified.filter(i => {
+    if (i.classification !== "excluded") return false;
+    const name = i.verbatimQuote.toLowerCase().replace(/\s+/g, " ");
+    if (unique.has(name)) return false;
+    unique.add(name);
+    return true;
+  });
+  const detected = analyzeScopeRisks(input.rawText, slots, exclusions, !!run.meta?.replyStarts?.length);
+  // Classify against the original citations before deriving any confirmed output.
+  const contradictions = detected.filter(r => r.severity === "contradiction");
+  const implicated = (item: SlotAudit["items"][number], risk: ScopeRiskItem) =>
+    risk.quotes.some(q => q.start < item.offset.end && item.offset.start < q.end);
+  const scopeRisks = detected.filter(r => r.severity !== "contradiction" ||
+    !verified.some(i => i.manuallyEdited && i.classification === "confirmed" && implicated(i, r)));
+  for (const slot of slots) {
+    // A manual choice confirms only that citation, never its competing value.
+    slot.items = slot.items.map(item => {
+      if (item.classification !== "confirmed" || item.manuallyEdited ||
+          !contradictions.some(r => implicated(item, r))) return item;
+      return { ...item, classification: "unclear", ambiguityReason: conflictReason };
+    });
+    const disputed = scopeRisks.some(r => r.severity === "contradiction" && r.slot === slot.slot);
+    slot.status = !disputed && slot.items.some(i => i.classification === "confirmed")
+      ? "confirmed" : slot.items.length ? "unclear" : "missing";
+  }
   const confirmedSlotCount = slots.filter(s => s.status === "confirmed").length;
   const readiness = confirmedSlotCount < 4
     ? ["not_ready", "Not ready for a reliable quote"]
@@ -123,18 +149,9 @@ export function buildAuditResult(
       isToBeConfirmed: !facts.length, manuallyEdited: false,
       unclearNote: unclear.length ? "Clarify “" + unclear.join("”, “") + "”" : undefined };
   });
-  const deliverablesChecklist = checklistFacts(verified).map(i => ({
+  const deliverablesChecklist = checklistFacts(slots.flatMap(s => s.items)).map(i => ({
     id: "task-" + i.id, text: i.verbatimQuote, checked: false, linkedItemId: i.id, manuallyAdded: false,
   }));
-  const unique = new Set<string>();
-  const exclusions = verified.filter(i => {
-    if (i.classification !== "excluded") return false;
-    const name = i.verbatimQuote.toLowerCase().replace(/\s+/g, " ");
-    if (unique.has(name)) return false;
-    unique.add(name);
-    return true;
-  });
-  const scopeRisks = analyzeScopeRisks(input.rawText, slots, exclusions, !!run.meta?.replyStarts?.length);
   return AnalysisResultSchema.parse({
     requestId: run.requestId, analyzedAt: run.analyzedAt, rawText: input.rawText,
     engineMode, fallbackReason: engineMode === "fallback" ? run.fallbackReason ?? "Local rule scanner" : undefined,

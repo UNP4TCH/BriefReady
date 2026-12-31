@@ -1,5 +1,5 @@
 import type { SlotKey, VerifiedItem } from "@/types/brief";
-import { sharesConcept } from "./scopeSense";
+import { sharesConcept, conflictReason } from "./scopeSense";
 import { allItems, rebuildDraft, separator, type DraftResult, type ReplyConflict } from "./workbench";
 export type { ReplyConflict, ReplyReconciliationSummary } from "./workbench";
 
@@ -71,7 +71,8 @@ export function reconcileClientReply(original: DraftResult, reply: DraftResult):
     const same = (item: VerifiedItem) => normalized(item.verbatimQuote) === normalized(i.verbatimQuote);
     if (items.some(a => same(a) && a.classification === i.classification &&
       (a.slot === i.slot || i.classification === "excluded"))) continue;
-    if (i.classification === "unclear") {
+    const held = i.classification === "unclear" && i.ambiguityReason === conflictReason;
+    if (i.classification === "unclear" && !held) {
       items.push(candidate);
       continue;
     }
@@ -81,6 +82,11 @@ export function reconcileClientReply(original: DraftResult, reply: DraftResult):
       (i.classification === "excluded" ? sharesConcept(f.value, i.verbatimQuote) :
         f.slot === i.slot && normalized(f.value) !== normalized(i.verbatimQuote)));
     if (incompatible.length || manual) {
+      // A held quote can be offered for explicit acceptance, never auto-applied.
+      if (held) {
+        candidate.classification = "confirmed";
+        candidate.ambiguityReason = undefined;
+      }
       conflicts.push({ candidate, originalIds: incompatible.map(i => i.id), manualSlot: manual?.slot,
         originalQuote: manual?.value ?? incompatible.map(a => a.verbatimQuote).join("\n"), replyQuote: i.verbatimQuote });
     } else {

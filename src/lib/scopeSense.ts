@@ -18,6 +18,7 @@ export function sharesConcept(a: string, b: string) {
   const x = phrase(a), y = phrase(b);
   return !!x && !!y && ((" " + x + " ").includes(" " + y + " ") || (" " + y + " ").includes(" " + x + " "));
 }
+export const conflictReason = "Conflicting statements detected by ScopeSense. Confirm which applies.";
 const neutral = "Scope tension — confirm priority and trade-offs with the client before quoting.";
 
 export function analyzeScopeRisks(rawText: string, slots: SlotAudit[], exclusions: VerifiedItem[], reconciled = false) {
@@ -26,7 +27,9 @@ export function analyzeScopeRisks(rawText: string, slots: SlotAudit[], exclusion
   const scan = scanLocal(normalizeInput(rawText));
   const evidence = slots.flatMap(s => s.items);
   const blocked = [...scan.negationSpans, ...exclusions.map(i => i.offset)];
-  const facts = slots.flatMap(s => s.items.filter(i => i.classification === "confirmed"));
+  // Rebuilds must retain the evidence behind a held confirmation.
+  const facts = evidence.filter(i => i.classification === "confirmed" ||
+    (!i.manuallyEdited && i.ambiguityReason === conflictReason));
   const cite = (start: number, end: number): Cite => ({ start, end, quote: rawText.slice(start, end) });
   const find = (pattern: RegExp, activeOnly = false) => Array.from(text.matchAll(pattern), m => cite(m.index, m.index + m[0].length))
     .filter(hit => !activeOnly || !reconciled || evidence.some(i => i.offset.start < hit.end && hit.start < i.offset.end))

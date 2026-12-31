@@ -86,7 +86,8 @@ export function overrideItem(state: DraftResult, id: string, status: SlotAudit["
   const target = items.find(i => i.id === id);
   if (target && status === "confirmed" && isNegatedQuote(evidenceSegment(state, target.offset.start), target.verbatimQuote)) return state;
   const updated = items.map(i => i.id === id && i.classification !== "excluded"
-    ? { ...i, classification: status, manuallyEdited: true } : i);
+    ? { ...i, classification: status, manuallyEdited: true,
+        ambiguityReason: status === "confirmed" ? undefined : i.ambiguityReason } : i);
   return rebuildDraft({ ...state, quarantined: state.quarantined.filter(q => q.id !== id) }, updated,
     target?.classification === "confirmed" && status !== "confirmed" ? target.slot : undefined);
 }
