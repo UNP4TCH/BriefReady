@@ -1,5 +1,7 @@
 import { useState } from "react";
-import type { AnalysisResult, SlotAudit } from "@/types/brief";
+import ProjectSelector from "./ProjectSelector";
+import { changeProfile, type DraftResult } from "@/lib/workbench";
+import type { SlotAudit } from "@/types/brief";
 import { overrideItem } from "@/lib/workbench";
 import ReadinessBar from "./ReadinessBar";
 import VerbatimPane from "./VerbatimPane";
@@ -13,21 +15,21 @@ export type Tab = typeof tabs[number];
 
 type Props = {
   copy: (text: string) => void; draft: string; setDraft: (value: string) => void;
-  result: AnalysisResult; change: (r: AnalysisResult) => void; edit: () => void;
+  localOnly: boolean; result: DraftResult; change: (r: DraftResult) => void; edit: () => void;
   active: string; highlight: (id: string) => void; tab: Tab; setTab: (tab: Tab) => void;
 };
 
-export default function SplitWorkbench({ result, change, edit, active, highlight, tab, setTab, copy, draft, setDraft }: Props) {
+export default function SplitWorkbench({ localOnly, result, change, edit, active, highlight, tab, setTab, copy, draft, setDraft }: Props) {
   const [original, setOriginal] = useState(false);
   const [filter, setFilter] = useState("All");
   const [expanded, toggle] = useState(false);
 
-  function jump(id: string, source: boolean) {
+  function jump(id: string, source: boolean, citation?: {start: number; end: number; quote: string}) {
     highlight(id);
     setOriginal(source);
     if (!source) { setTab("audit"); setFilter("All"); }
     requestAnimationFrame(() => {
-      const item = result.slots.flatMap(s => s.items).concat(result.exclusions).find(i => i.id === id);
+      const item = citation ? { offset: citation, verbatimQuote: citation.quote } : result.slots.flatMap(s => s.items).concat(result.exclusions).find(i => i.id === id);
       const escaped = CSS.escape(id);
       const target = document.querySelector<HTMLElement>(source ? '[data-source="' + escaped + '"]' : '[data-audit="' + escaped + '"]');
       if (!target && source && item) {
@@ -68,7 +70,12 @@ export default function SplitWorkbench({ result, change, edit, active, highlight
   }
 
   return <>
-    <ReadinessBar result={result} open={() => {
+    <ProjectSelector value={result.meta.selectedProjectType} resolved={result.meta.resolvedProjectType}
+      change={choice => change(changeProfile(result, choice))}/>
+    <ReadinessBar result={result} risks={() => {
+      setOriginal(false); setTab("audit"); setFilter("All");
+      requestAnimationFrame(() => document.getElementById("risks")?.focus());
+    }} open={() => {
       setOriginal(false); setTab("audit"); setFilter("All"); toggle(true);
       requestAnimationFrame(() => document.getElementById("drawer")?.focus());
     }}/>
@@ -90,9 +97,9 @@ export default function SplitWorkbench({ result, change, edit, active, highlight
             }}>{titles[i]}</button>)}</div>
         <div role="tabpanel" id="panel" aria-labelledby={tab} tabIndex={0} key={tab}>
           {tab === "audit" ? <AuditTab result={result} filter={filter} setFilter={setFilter}
-            expanded={expanded} toggle={toggle} active={active} select={id => jump(id, true)} update={update}/>
+            expanded={expanded} toggle={toggle} cite={c => jump("risk-" + c.start,true,c)} active={active} select={id => jump(id, true)} update={update}/>
             : tab === "brief" ? <BriefTab result={result} change={change} copy={copy} draft={draft} setDraft={setDraft}/>
-            : <QuestionsTab result={result} change={change} copy={copy}/>}
+            : <QuestionsTab localOnly={localOnly} result={result} change={change} copy={copy}/>}
         </div>
       </section>
     </div>

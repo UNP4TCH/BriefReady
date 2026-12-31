@@ -1,4 +1,6 @@
+import { sharesConcept } from "./scopeSense";
 import type { LlmExtractedItem, QuarantinedItem, SlotKey, VerifiedItem } from "@/types/brief";
+import { getProjectProfile, resolveProfile, type ProjectType } from "./projectProfiles";
 import { messageBody, normalizeInput } from "./inputNormalizer";
 import { clauseText, datePattern, hasNegation, negationSpans, pivot, scanLocal, vagueMatches, withoutIdioms } from "./localScanner";
 
@@ -38,13 +40,18 @@ export function containsUnanchoredVagueTerm(quote: string) {
 
 const relevance: Record<SlotKey, RegExp> = {
   deliverables: /\b(?:website|site|web\s?app|app|pages?|screens?|sections?|templates?|redesign|prototype|mockups?|wireframes?|dashboard|portal|store|logo|brochure|catalogue|flyer|branding|website design)\b/i,
-  core_features: /\b(?:forms?|search|blog|login|sign[ -]?(?:in|up)|authentication|payments?|checkout|cart|booking|appointment|menu|maps?|buttons?|gallery|chat|filters?|integration|notifications?|registration|upload|download|newsletter|subscriptions?|analytics|gateway|admin|CMS|API|reviews?)\b/i,
+  core_features: /\b(?:pricing plans|forms?|search|blog|login|sign[ -]?(?:in|up)|authentication|payments?|checkout|cart|booking|appointment|menu|maps?|buttons?|gallery|chat|filters?|integration|notifications?|registration|upload|download|newsletter|subscriptions?|analytics|gateway|admin|CMS|API|reviews?)\b/i,
   hard_deadline: datePattern,
   budget_constraints: /(?:[$₹€£]\s*\d|\b(?:INR|USD|EUR|Rs\.?)\s*\d|\d[\d,]*\s*(?:INR|USD|rupees|dollars)\b|\b(?:budget|limit|cap|maximum|under|at most)\b[^.!?\n]{0,24}\d|\b(?:must use|only use|required stack|fixed budget|use only|must be built in)\s+\w+)/i,
-  content_assets_owner: /\b(?:(?:we|i|you|client|team|owner)\b.{0,50}\b(?:have|provide[sd]?|supply|send|write|prepare|deliver|create|own|share)\b.*\b(?:content|assets?|text|copy|photos?|images?|logos?|brand\w*)|(?:content|assets?|copy|photos?|images?|logos?|branding)\s+(?:(?:are|is)\s+)?(?:ready|provided by \w+|supplied by \w+))\b/i,
-  hosting_handover: /\b(?:deploy(?:ment)?|domains?|hosting|hosted|repo(?:sitory)?|hand[ -]?over|handoff|DNS|Vercel|Netlify)\b/i,
+  content_assets_owner: /\b(?:(?:we|i|you|client|team|owner|manager|studio)\b.{0,50}\b(?:have|provide[sd]?|supply|send|write|prepare|deliver|create|own|share)\b.*\b(?:content|assets?|text|copy|photos?|images?|logos?|brand\w*)|(?:content|assets?|copy|photos?|images?|logos?|branding)\s+(?:(?:are|is)\s+)?(?:ready|provided by \w+|supplied by \w+))\b/i,
+  hosting_handover: /\b(?:source files|host on|deploy(?:ment)?|domains?|hosting|hosted|repo(?:sitory)?|hand[ -]?over|handoff|DNS|Vercel|Netlify)\b/i,
   definition_of_done: /\b(?:mobile|desktop|tablet|Chrome|Firefox|Safari|Edge|Android|iOS|WCAG|Lighthouse|\d+\s+(?:revisions?|rounds?|tests?)|acceptance tests?|test suite|sign[ -]?off)\b/i,
 };
+
+export function isRelevant(slot: SlotKey, quote: string, type: Exclude<ProjectType, "auto">) {
+  const clean = quote.replace(/\s+/g, " ");
+  return relevance[slot].test(clean) || !!getProjectProfile(type).evidence[slot]?.test(clean);
+}
 
 export function isNegatedQuote(text: string, quote: string) {
   const spans = negationSpans(text);
@@ -69,15 +76,20 @@ function uncertainty(text: string, start: number, end: number) {
     .replace(/\b(?:may\s+\d{1,4}|\d{1,2}\s+may)\b/gi, " DATE ");
   if (/\b(?:old|existing|previous|previously|prior|used to|last (?:year|month|week)|was our|currently costs?|formerly|already paid|past project|current website|we have a website)\b/i.test(clause))
     return "This may describe past or existing work. Confirm the new scope.";
-  if (/\b(?:may|could|ideally|nice[ -]to[ -]have|tbd|probably|potentially|tentatively|approx|approximately|roughly|around|not sure)\b|~|\babout\s*(?:Rs·?|INR|USD|EUR|[$₹€£])?\s*\d/i.test(clause))
+  // Scope tentative wording to its own clause. An approximate budget does not soften a separate hard date.
+  const deadline = !/around|approx|tentative|budget|[₹$]/i.test(safe.slice(start,end)) && datePattern.test(safe.slice(start, end)) &&
+    /\b(?:(?:no|not) later than|by|on or before|before)\s*$/i.test(context.slice(0, context.search(datePattern)).trimEnd());
+  const decision = deadline ? clause.split(/\band\b|[,;]/i).find(part => /DATE/.test(part) || datePattern.test(part)) ?? clause : clause;
+  if (/\b(?:may|could|ideally|nice[ -]to[ -]have|tbd|probably|potentially|tentatively|approx|approximately|roughly|around|not sure)\b|~|\babout\s*(?:Rs·?|INR|USD|EUR|[$₹€£])?\s*\d/i.test(decision))
     return "The client used tentative or approximate wording.";
-  if (/\b(?:maybe|possibly|optional|might|considering|perhaps|if|either|or|example|e\.g)\b|\?/i.test(clause))
+  if (/\b(?:maybe|possibly|optional|might|considering|perhaps|if|either|or|example|e\.g)\b|\?/i.test(decision.replace(/on or before/gi, "by")))
     return "Clarify whether this is a requirement or an option.";
-  if (/\d\s*(?:[-–]|to)\s*[$₹€£]?\d|\b(?:around|approximately|roughly|about)\s*[$₹€£]?\d/i.test(clause))
+  if (/\d\s*(?:[-–]|to)\s*[$₹€£]?\d|\b(?:around|approximately|roughly|about)\s*[$₹€£]?\d/i.test(decision))
     return "Confirm the exact amount, count or date.";
 }
 
-export function runEvidenceGuard(rawText: string, extractions: LlmExtractedItem[], source: "ai" | "fallback" = "ai") {
+export function runEvidenceGuard(rawText: string, extractions: LlmExtractedItem[], source: "ai" | "fallback" = "ai", selected: ProjectType = "auto") {
+  const profile = resolveProfile(rawText, selected);
   const verified: VerifiedItem[] = [];
   const quarantined: QuarantinedItem[] = [];
 
@@ -87,6 +99,19 @@ export function runEvidenceGuard(rawText: string, extractions: LlmExtractedItem[
   const scan = scanLocal(normalizeInput(rawText));
   const negatives = scan.negationSpans;
   const candidates = [...extractions];
+  if (source === "ai") {
+    // Recover omitted hard deadline anchors and mixed-language ambiguity cues.
+    for (const hit of scan.concreteAnchors) {
+      if (hit.slot !== "hard_deadline" || !/\b(?:(?:no|not) later than|by|on or before|before)\s*$/i.test(body.slice(0, hit.start))) continue;
+      if (!extractions.some(i => i.slot === hit.slot && i.verbatimQuote.includes(hit.phrase) && !/around|approx|budget|[₹$]/i.test(i.verbatimQuote) && i.classification === "confirmed")) {
+        candidates.unshift({ slot: hit.slot, classification: "confirmed", claim: hit.phrase, verbatimQuote: hit.phrase });
+      }
+    }
+    for (const hit of scan.vagueMatches) {
+      if (!/\b(?:jaldi|sa|sasta|badhiya|ekdum|thoda|kam|mehenga)\b/i.test(hit.phrase)) continue;
+      candidates.push({ slot: hit.slot, classification: "unclear", claim: hit.phrase, verbatimQuote: hit.phrase });
+    }
+  }
   const added = new Set<string>();
   // Keep mixed AI quotes for review, and independently check their concrete subspans.
   if (source === "ai") {
@@ -128,6 +153,11 @@ export function runEvidenceGuard(rawText: string, extractions: LlmExtractedItem[
     if (instruction.test(sentenceStart + rawText.slice(start, end) + sentenceEnd)) continue;
     const quote = rawText.slice(start, end);
     const negative = negatives.find(s => s.start < end && start < s.end);
+    if (!negative && classification === "confirmed" && ["deliverables", "core_features"].includes(slot) &&
+        negatives.some(n => sharesConcept(n.phrase, quote))) {
+      block("NEGATION_CONFLICT", "A matching concept was explicitly excluded elsewhere.");
+      continue;
+    }
     const negated = negative || hasNegation(quote) || (!conflict && hasPrecedingNegation(rawText, start));
     if (classification === "confirmed" && negated) {
       block("NEGATION_CONFLICT", "Negation conflicts with positive scope.");
@@ -140,7 +170,7 @@ export function runEvidenceGuard(rawText: string, extractions: LlmExtractedItem[
     const excluded = classification === "excluded" || !!negative;
     const evidence = excluded && negative && negative.start <= start && negative.end < end &&
       /^\s*\n\s*\S/.test(rawText.slice(negative.end, end)) && !/[.!?;\n]/.test(rawText.slice(negative.end, end).trim()) &&
-      !pivot.test(rawText.slice(negative.end, end))
+      !negatives.some(n => n.start >= negative.end && n.start < end) && !pivot.test(rawText.slice(negative.end, end))
       ? { start: negative.start, end, phrase: rawText.slice(negative.start, end) }
       : excluded && negative ? negative : { ...offset, phrase: quote };
     const key = [excluded ? "excluded" : slot, evidence.start, evidence.end].join("-");
@@ -151,11 +181,11 @@ export function runEvidenceGuard(rawText: string, extractions: LlmExtractedItem[
     const risk = (repeated ? "The quote appears more than once. Verify its context." : undefined) ??
       uncertainty(rawText, start, end) ??
       vagueMatches(quote)[0]?.reason ??
-      (!relevance[slot].test(quote.replace(/\s+/g, " ")) ? "The quote does not establish this scoping detail." : undefined);
+      (!isRelevant(slot, quote, profile) ? "The quote does not establish this scoping detail." : undefined);
     const downgrade = !excluded && classification === "confirmed" && !!risk;
     // Only the source slice can become scope, never a generated paraphrase.
     verified.push({
-      id, slot, source, originalClassification: classification,
+      id, slot, source: extractions.includes(item) ? source : "fallback", originalClassification: classification,
       classification: excluded ? "excluded" : downgrade ? "unclear" : classification,
       claim: evidence.phrase, verbatimQuote: evidence.phrase,
       offset: { start: evidence.start, end: evidence.end },
@@ -163,6 +193,15 @@ export function runEvidenceGuard(rawText: string, extractions: LlmExtractedItem[
       downgradedByGuard: downgrade, guardNote: downgrade ? risk : undefined,
       manuallyEdited: false,
     });
+  }
+  if (source === "ai") {
+    for (const { start, end, phrase } of negatives) {
+      if (verified.some(i => i.classification === "excluded" && start < i.offset.end && end > i.offset.start)) continue;
+      if (instruction.test(phrase)) continue;
+      verified.push({ id: "backfill-" + start, slot: "core_features", source: "fallback",
+        claim: phrase, verbatimQuote: phrase, offset: { start, end }, classification: "excluded",
+        originalClassification: "excluded", downgradedByGuard: false, manuallyEdited: false });
+    }
   }
   return { verified, quarantined };
 }

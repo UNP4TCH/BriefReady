@@ -136,3 +136,21 @@ h3 .badge { margin-left: auto; }
   .slot h3 { font-size: 15px; }
   h2 { font-size: 16px; }
 }
+
+.profile { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; font-size:13px; }
+.profile span,.tip,.legend,.proof { color:#565953; font-size:13px; }
+.profile select { background:white; }
+.cue { margin-top:14px; line-height:1.9; }
+.tip,.legend { margin:6px 0; }
+.samples button { flex-wrap:wrap; border-radius:12px; }
+.samples button span { font-size:11px; }
+summary { cursor:pointer; font-weight:600; padding:8px 0; }
+.chatMeta { display:block; width:fit-content; font-size:12px; color:#565953; background:var(--bg-subtle); padding:1px 8px; border-radius:8px; }
+.conflict,.tension { margin:10px 0; padding:12px; border-radius:8px; border-left:3px solid var(--accent-crimson); background:#fff5f2; color:#983827; }
+.tension { border-color:var(--accent-amber); background:#fff9ed; color:#8A5D2A; }
+.proof { margin-bottom:8px; }
+.proof blockquote { white-space:pre-wrap; }
+.reply { margin-bottom:14px; }
+.reply textarea { border:1px solid #898982; border-radius:9px; min-height:95px; height:125px; margin-top:8px; }
+.reply label { display:block; margin:10px 0; }
+.reply button { margin:4px 5px 4px 0; }

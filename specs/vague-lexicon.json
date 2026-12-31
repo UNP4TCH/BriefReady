@@ -141,6 +141,81 @@
       "phrase": "creativity",
       "defaultSlot": "deliverables",
       "reason": "Open ended creative expectation with no boundaries or moodboard."
+    },
+    {
+      "phrase": "jaldi chahiye",
+      "defaultSlot": "hard_deadline",
+      "reason": "Ask for a specific delivery date."
+    },
+    {
+      "phrase": "jaldi",
+      "defaultSlot": "hard_deadline",
+      "reason": "Ask for a specific delivery date."
+    },
+    {
+      "phrase": "sasta",
+      "defaultSlot": "budget_constraints",
+      "reason": "Confirm the spending limit."
+    },
+    {
+      "phrase": "budget friendly",
+      "defaultSlot": "budget_constraints",
+      "reason": "Confirm the spending limit."
+    },
+    {
+      "phrase": "kam budget",
+      "defaultSlot": "budget_constraints",
+      "reason": "Confirm the spending limit."
+    },
+    {
+      "phrase": "zyada mehenga nahi",
+      "defaultSlot": "budget_constraints",
+      "reason": "Confirm the spending limit."
+    },
+    {
+      "phrase": "simple sa",
+      "defaultSlot": "deliverables",
+      "reason": "Request a visual reference or measurable criteria."
+    },
+    {
+      "phrase": "clean sa",
+      "defaultSlot": "deliverables",
+      "reason": "Request a visual reference or measurable criteria."
+    },
+    {
+      "phrase": "badhiya",
+      "defaultSlot": "deliverables",
+      "reason": "Request a visual reference or measurable criteria."
+    },
+    {
+      "phrase": "ekdum modern",
+      "defaultSlot": "deliverables",
+      "reason": "Request a visual reference or measurable criteria."
+    },
+    {
+      "phrase": "thoda stylish",
+      "defaultSlot": "deliverables",
+      "reason": "Request a visual reference or measurable criteria."
+    },
+    {
+      "phrase": "normal sa",
+      "defaultSlot": "deliverables",
+      "reason": "Request a visual reference or measurable criteria."
+    },
+    {
+      "phrase": "basic sa",
+      "defaultSlot": "deliverables",
+      "reason": "Request a visual reference or measurable criteria."
+    },
+    {
+      "phrase": "decent sa",
+      "defaultSlot": "deliverables",
+      "reason": "Request a visual reference or measurable criteria."
+    },
+    {
+      "phrase": "achha sa",
+      "defaultSlot": "deliverables",
+      "reason": "Request a visual reference or measurable criteria."
     }
   ],
   "negationCues": [
@@ -163,7 +238,14 @@
     "won't need",
     "not needed",
     "no requirement for",
-    "nahi"
+    "nahi",
+    "mat dalna",
+    "mat lagana",
+    "zarurat nahi",
+    "zaroorat nahi",
+    "chahiye nahi",
+    "nahi chahiye",
+    "bina"
   ],
   "concreteAnchorPatterns": {
     "currency": "(?:₹|Rs\\.?|INR|\\$|USD|€|EUR|£)\\s?\\d[\\d,]*(?:\\.\\d+)?(?:\\s?(?:k|K|lakh|lakhs|L))?|\\d[\\d,]*\\s?(?:INR|USD|rupees|dollars)",

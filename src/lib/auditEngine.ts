@@ -1,3 +1,6 @@
+import { analyzeScopeRisks } from "./scopeSense";
+import { getProjectProfile, resolveProfile, type ProjectType } from "./projectProfiles";
+import type { ScopeRiskItem } from "@/types/brief";
 import {
   AnalysisResultSchema, SEVEN_SLOTS, SLOT_META,
   type AnalysisResult, type ClientQuestion, type LlmSuggestedQuestion,
@@ -19,7 +22,9 @@ const templates: Record<SlotKey, [string, ...string[]]> = {
 
 const labels = { 1: "Scope Blocker", 2: "Vague Term", 3: "Handover & Sign Off" } as const;
 
-function questionsFor(slots: SlotAudit[]) {
+function questionsFor(slots: SlotAudit[], type: Exclude<ProjectType, "auto">, risks: ScopeRiskItem[]) {
+  const profile = getProjectProfile(type);
+  const label = (slot: SlotKey) => (profile.labels[slot] ?? SLOT_META[slot].label).toLowerCase();
   const questions: ClientQuestion[] = [];
   const seen = new Set<string>();
   function add(slot: SlotKey, priority: 1 | 2 | 3, question: string, choices: string[], topic: string, quotedPhrase?: string) {
@@ -31,15 +36,22 @@ function questionsFor(slots: SlotAudit[]) {
     questions.push({ id: "q-" + slot + "-" + topic, slot, priority, priorityLabel: labels[priority],
       question, options, quotedPhrase, included: true, manuallyEdited: false });
   }
+  for (const [index, risk] of risks.entries()) {
+    if (risk.severity === "contradiction") {
+      const [a,b] = risk.quotes;
+      add(risk.slot, 1, "You mentioned “" + a.quote + "” and “" + b.quote + "”. Which should guide the quote?",
+        [], "risk-" + index, a.quote);
+    }
+  }
   for (const { slot, status, items } of slots) {
     const priority = ["hosting_handover", "budget_constraints", "definition_of_done"].includes(slot) ? 3 : 1;
-    const [prompt, ...choices] = templates[slot];
+    const [prompt, ...choices] = profile.question[slot] ?? templates[slot];
     if (status === "missing") add(slot, priority, prompt, choices, "missing");
     for (const item of items.filter(i => i.classification === "unclear")) {
       const phrase = item.verbatimQuote;
       const clarification = /modern|clean|polished|sleek|premium/i.test(phrase)
         ? "Could you share one or two visual references?" : prompt;
-      add(slot, 2, "You mentioned “" + phrase + "” for " + SLOT_META[slot].label.toLowerCase() + ". " + clarification, choices, "clarify-" + item.id, phrase);
+      add(slot, 2, "You mentioned “" + phrase + "” for " + label(slot) + ". " + clarification, choices, "clarify-" + item.id, phrase);
     }
   }
   // Only follow up on open topics. Fully specified requests get five review prompts.
@@ -53,19 +65,19 @@ function questionsFor(slots: SlotAudit[]) {
   for (const [index, lead] of followUps.entries()) {
     for (const { slot } of open) {
       if (questions.length >= 5) break;
-      add(slot, 3, lead + " " + SLOT_META[slot].label.toLowerCase() + "?", [], "follow-up-" + index);
+      add(slot, 3, lead + " " + label(slot) + "?", [], "follow-up-" + index);
     }
   }
   for (const { slot, items } of slots) {
     if (questions.length >= 5) break;
     const fact = items.find(i => i.classification === "confirmed");
     if (fact) add(slot, 3, "Can we use “" + fact.verbatimQuote + "” for " +
-      SLOT_META[slot].label.toLowerCase() + "?", [], "review");
+      label(slot) + "?", [], "review");
   }
   questions.sort((a, b) => a.priority - b.priority);
   // Preserve one question for every unresolved slot before filling spare places.
-  const first = new Set(open.map(s => questions.find(q => q.slot === s.slot)));
-  const selected = [...questions.filter(q => first.has(q)), ...questions.filter(q => !first.has(q))];
+  const first = new Set([...questions.filter(q => q.id.includes("-risk-")), ...open.map(s => questions.find(q => q.slot === s.slot))]);
+  const selected = [...questions.filter(q => q.id.includes("-risk-")), ...questions.filter(q => first.has(q) && !q.id.includes("-risk-")), ...questions.filter(q => !first.has(q))];
   return selected.slice(0, 8).sort((a, b) => a.priority - b.priority);
 }
 
@@ -79,19 +91,22 @@ export function checklistFacts(verified: GuardedResult["verified"]) {
   ));
 }
 
-type RunInfo = Pick<AnalysisResult, "requestId" | "analyzedAt" | "fallbackReason"> & { latencyMs: number };
+type RunInfo = Pick<AnalysisResult, "requestId" | "analyzedAt" | "fallbackReason"> & { latencyMs: number; selectedProjectType?: ProjectType; meta?: AnalysisResult["meta"] };
 
 export function buildAuditResult(
   input: NormalizedInput, guarded: GuardedResult, _suggestions: LlmSuggestedQuestion[],
   engineMode: AnalysisResult["engineMode"], run: RunInfo,
 ): AnalysisResult {
   const { verified, quarantined } = guarded;
+  const selectedProjectType = run.selectedProjectType ?? run.meta?.selectedProjectType ?? "auto";
+  const resolvedProjectType = resolveProfile(input.rawText.split("\n\n── Client reply ──\n")[0], selectedProjectType);
+  const profile = getProjectProfile(resolvedProjectType);
   const slots = SEVEN_SLOTS.map((slot): SlotAudit => {
     const items = verified.filter(i => i.slot === slot &&
       (i.classification === "confirmed" || i.classification === "unclear"));
     const status = items.some(i => i.classification === "confirmed") ? "confirmed"
       : items.length ? "unclear" : "missing";
-    return { slot, label: SLOT_META[slot].label, items, status,
+    return { slot, label: profile.labels[slot] ?? SLOT_META[slot].label, items, status,
       missingReason: status === "missing" ? "No verified requirement found." : undefined };
   });
   const confirmedSlotCount = slots.filter(s => s.status === "confirmed").length;
@@ -103,21 +118,27 @@ export function buildAuditResult(
   const briefFields = slots.map(({ slot, label, items }) => {
     const facts = items.filter(i => i.classification === "confirmed").map(i => i.verbatimQuote);
     const unclear = items.filter(i => i.classification === "unclear").map(i => i.verbatimQuote);
-    return { slot, label, value: facts.join("\n") || "To be confirmed",
+    const fromReply = items.some(i => i.classification === "confirmed" && i.offset.start >= (run.meta?.replyStarts?.[0] ?? Infinity));
+    return { slot, label, source: fromReply ? "reply" : undefined, value: facts.join("\n") || "To be confirmed",
       isToBeConfirmed: !facts.length, manuallyEdited: false,
       unclearNote: unclear.length ? "Clarify “" + unclear.join("”, “") + "”" : undefined };
   });
   const deliverablesChecklist = checklistFacts(verified).map(i => ({
     id: "task-" + i.id, text: i.verbatimQuote, checked: false, linkedItemId: i.id, manuallyAdded: false,
   }));
+  const exclusions = verified.filter(i => i.classification === "excluded");
+  const firstMessage = run.meta?.replyStarts?.[0];
+  const scopeRisks = analyzeScopeRisks(input.rawText.slice(0, firstMessage), slots.map(s => ({
+    ...s, items: s.items.filter(i => !firstMessage || i.offset.start < firstMessage),
+  })), exclusions.filter(i => !firstMessage || i.offset.start < firstMessage));
   return AnalysisResultSchema.parse({
     requestId: run.requestId, analyzedAt: run.analyzedAt, rawText: input.rawText,
     engineMode, fallbackReason: engineMode === "fallback" ? run.fallbackReason ?? "Local rule scanner" : undefined,
     projectTitle: "Untitled Project Request — To be confirmed",
     confirmedSlotCount, readinessVerdict: readiness[0], readinessMessage: readiness[1],
-    slots, exclusions: verified.filter(i => i.classification === "excluded"), quarantined,
-    briefFields, deliverablesChecklist, questions: questionsFor(slots),
-    meta: { charCount: input.charCount, vagueTermsDetected: vagueMatches(input.rawText).length,
+    slots, exclusions, quarantined, scopeRisks,
+    briefFields, deliverablesChecklist, questions: questionsFor(slots, resolvedProjectType, scopeRisks),
+    meta: { selectedProjectType, resolvedProjectType, replyStarts: run.meta?.replyStarts, charCount: input.charCount, vagueTermsDetected: vagueMatches(input.rawText).length,
       hasWhatsAppFormatting: input.hasWhatsAppTimestamps, latencyMs: run.latencyMs },
   });
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AnalysisResultSchema, BriefFieldSchema, DeliverableChecklistItemSchema, SEVEN_SLOTS, type ClientQuestion, type SlotAudit, type VerifiedItem } from "@/types/brief";
+import { AnalysisResultSchema, BriefFieldSchema, SlotKeySchema, VerifiedItemSchema, type ProjectType, type SlotKey, DeliverableChecklistItemSchema, SEVEN_SLOTS, type ClientQuestion, type SlotAudit, type VerifiedItem } from "@/types/brief";
 import { buildAuditResult, checklistFacts } from "./auditEngine";
 import { normalizeInput } from "./inputNormalizer";
 import { isNegatedQuote, resolveQuoteOffset } from "./evidenceGuard";
@@ -29,15 +29,29 @@ export function sliceHighlights(text: string, items: VerifiedItem[]) {
 }
 
 // Browser-only history. Demoted tasks stay out of the active checklist and all exports.
-export const DraftResultSchema = AnalysisResultSchema.extend({
+const Snapshot = AnalysisResultSchema.extend({
   briefFields: z.array(BriefFieldSchema.extend({ needsReconfirmation: z.boolean().optional() })).length(7),
   pausedTasks: z.record(z.string(), DeliverableChecklistItemSchema.nullable()).optional(),
 });
 
+const conflictSchema = z.object({
+  originalIds: z.array(z.string()), originalQuote: z.string(), replyQuote: z.string(),
+  candidate: VerifiedItemSchema, manualSlot: SlotKeySchema.optional(),
+});
+const summarySchema = z.object({
+  resolvedSlots: z.array(SlotKeySchema), newExclusions: z.array(z.string()), conflicts: z.array(conflictSchema),
+  stillOpenSlots: z.array(SlotKeySchema), reconciledAt: z.string(),
+});
+export type ReplyConflict = z.infer<typeof conflictSchema>;
+export type ReplyReconciliationSummary = z.infer<typeof summarySchema>;
+export const DraftResultSchema = Snapshot.extend({
+  reconciliation: z.object({ before: Snapshot, summary: summarySchema }).optional(),
+});
 export type DraftResult = z.infer<typeof DraftResultSchema>;
 
 function reconcileQuestions(previous: ClientQuestion[], generated: ClientQuestion[]) {
-  const edits = previous.filter(q => q.manuallyEdited);
+  const resolved = previous.filter(q => q.resolvedByReply && !generated.some(g => g.id === q.id));
+  const edits = previous.filter(q => q.manuallyEdited && !q.resolvedByReply);
   const sameTopic = (a: ClientQuestion, b: ClientQuestion) =>
     a.slot === b.slot && a.priority === b.priority && a.quotedPhrase === b.quotedPhrase &&
     (a.id === b.id || a.question === b.question);
@@ -51,7 +65,7 @@ function reconcileQuestions(previous: ClientQuestion[], generated: ClientQuestio
     return true;
   });
   return [...edits, ...first, ...fresh.filter(q => !first.includes(q))]
-    .slice(0, 8).sort((a, b) => a.priority - b.priority);
+    .slice(0, 8).sort((a, b) => a.priority - b.priority).concat(resolved);
 }
 
 export function overrideItem(state: DraftResult, id: string, status: SlotAudit["status"], replacement?: string) {
@@ -68,11 +82,25 @@ export function overrideItem(state: DraftResult, id: string, status: SlotAudit["
       manuallyEdited: true, source: "manual", ambiguityReason: blocked.explanation, downgradedByGuard: false });
   }
   const target = items.find(i => i.id === id);
-  if (target && status === "confirmed" && isNegatedQuote(state.rawText, target.verbatimQuote)) return state;
+  if (target && status === "confirmed" && isNegatedQuote(evidenceSegment(state, target.offset.start), target.verbatimQuote)) return state;
   const updated = items.map(i => i.id === id && i.classification !== "excluded"
     ? { ...i, classification: status, manuallyEdited: true } : i);
+  return rebuildDraft({ ...state, quarantined: state.quarantined.filter(q => q.id !== id) }, updated,
+    target?.classification === "confirmed" && status !== "confirmed" ? target.slot : undefined);
+}
+
+export function allItems(state: DraftResult) {
+  return state.slots.flatMap(s => s.items).concat(state.exclusions);
+}
+
+export function changeProfile(state: DraftResult, selectedProjectType: ProjectType) {
+  return rebuildDraft({ ...state, meta: { ...state.meta, selectedProjectType } }, allItems(state));
+}
+
+export function rebuildDraft(state: DraftResult, updated: VerifiedItem[], demoted?: SlotKey) {
+  const items = allItems(state);
   const next: DraftResult = buildAuditResult(normalizeInput(state.rawText), {
-    verified: updated, quarantined: state.quarantined.filter(q => q.id !== id),
+    verified: updated, quarantined: state.quarantined,
   }, [], state.engineMode, { ...state, latencyMs: state.meta.latencyMs });
   for (const slot of next.slots) {
     slot.items.push(...updated.filter(i => i.slot === slot.slot && i.classification === "missing"));
@@ -82,8 +110,8 @@ export function overrideItem(state: DraftResult, id: string, status: SlotAudit["
     const previous = state.briefFields.find(f => f.slot === field.slot);
     if (!previous?.manuallyEdited) return field;
     const conflict = previous.needsReconfirmation ||
-      (target?.slot === field.slot && target.classification === "confirmed" && status !== "confirmed");
-    return { ...previous, unclearNote: field.unclearNote, needsReconfirmation: !!conflict,
+      demoted === field.slot;
+    return { ...previous, label: field.label, unclearNote: field.unclearNote, needsReconfirmation: !!conflict,
       isToBeConfirmed: !!conflict || !previous.value.trim() };
   });
   const eligible = new Set(next.deliverablesChecklist.map(t => t.linkedItemId));
@@ -104,13 +132,36 @@ export function overrideItem(state: DraftResult, id: string, status: SlotAudit["
       return saved === null ? [] : [saved ?? t];
     }),
   ];
-  return { ...next, pausedTasks, projectTitle: state.projectTitle, questions: reconcileQuestions(state.questions, next.questions) };
+  return { ...next, reconciliation: state.reconciliation, pausedTasks, projectTitle: state.projectTitle, questions: reconcileQuestions(state.questions, next.questions) };
+}
+
+export const separator = "\n\n── Client reply ──\n";
+export function evidenceSegment(saved: DraftResult, start: number) {
+  const offsets = saved.meta.replyStarts ?? [];
+  const from = offsets.filter(n => n <= start).at(-1) ?? 0;
+  const to = offsets.find(n => n > start);
+  return saved.rawText.slice(from, to ? to - separator.length : undefined);
 }
 
 export function restoreReview(saved: DraftResult): DraftResult {
   const items = saved.slots.flatMap(slot => slot.items);
   const verified = [...items, ...saved.exclusions];
-  if (saved.rawText.length > 8000 || saved.slots.some((slot, index) => slot.slot !== SEVEN_SLOTS[index] ||
+  const starts = saved.meta.replyStarts ?? [];
+  const invalidSegment = [0, ...starts].some((pos,i) => {
+    const end = starts[i] === undefined ? saved.rawText.length : starts[i] - separator.length;
+    return end <= pos || end - pos > 8000 || (pos && saved.rawText.slice(pos - separator.length,pos) !== separator);
+  });
+  const history = saved.reconciliation;
+  if (history) {
+    restoreReview(history.before);
+    if (!saved.rawText.startsWith(history.before.rawText + separator) ||
+        starts.at(-1) !== history.before.rawText.length + separator.length ||
+        history.summary.conflicts.some(({ candidate: c, replyQuote, originalIds }) =>
+          c.offset.start < starts.at(-1)! || c.offset.end > saved.rawText.length ||
+          c.verbatimQuote !== replyQuote || saved.rawText.slice(c.offset.start,c.offset.end) !== replyQuote ||
+          originalIds.some(id => !verified.some(i => i.id === id)))) throw new Error("Invalid reconciliation");
+  }
+  if (invalidSegment || saved.slots.some((slot, index) => slot.slot !== SEVEN_SLOTS[index] ||
     saved.briefFields[index].slot !== slot.slot ||
     slot.items.some(i => i.slot !== slot.slot || i.classification === "excluded")) ||
     saved.exclusions.some(i => i.classification !== "excluded") ||
@@ -118,7 +169,7 @@ export function restoreReview(saved: DraftResult): DraftResult {
     verified.some(({ offset, verbatimQuote, classification }) =>
       offset.start >= offset.end || offset.end > saved.rawText.length ||
       saved.rawText.slice(offset.start, offset.end) !== verbatimQuote ||
-      (classification === "confirmed" && isNegatedQuote(saved.rawText, verbatimQuote)))) {
+      (classification === "confirmed" && isNegatedQuote(evidenceSegment(saved, offset.start), verbatimQuote)))) {
     throw new Error("Inconsistent saved evidence");
   }
   const rebuilt = buildAuditResult(normalizeInput(saved.rawText), { verified, quarantined: saved.quarantined },
@@ -128,7 +179,7 @@ export function restoreReview(saved: DraftResult): DraftResult {
   }
   const allowed = new Set(rebuilt.deliverablesChecklist.map(t => t.linkedItemId));
   return {
-    ...rebuilt, projectTitle: saved.projectTitle, pausedTasks: saved.pausedTasks,
+    ...rebuilt, reconciliation: history, projectTitle: saved.projectTitle, pausedTasks: saved.pausedTasks,
     briefFields: rebuilt.briefFields.map((f, i) => saved.briefFields[i].manuallyEdited ? saved.briefFields[i] : f),
     deliverablesChecklist: saved.deliverablesChecklist.filter(t => t.manuallyAdded || allowed.has(t.linkedItemId)),
     questions: reconcileQuestions(saved.questions, rebuilt.questions),

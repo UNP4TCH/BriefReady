@@ -109,7 +109,7 @@ export async function extractRequirements(rawText: string, scan: LocalScanResult
       model: process.env.GEMINI_MODEL || "gemini-3.1-flash-lite",
       contents: userMessage(rawText, scan),
       config: {
-        systemInstruction, temperature: 0.1, responseMimeType: "application/json",
+        systemInstruction, temperature: 0.1, maxOutputTokens: 4096, responseMimeType: "application/json",
         responseSchema: providerSchema,
         abortSignal: controller.signal,
       },

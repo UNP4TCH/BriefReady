@@ -160,6 +160,7 @@ export const DeliverableChecklistItemSchema = z.object({
 export type DeliverableChecklistItem = z.infer<typeof DeliverableChecklistItemSchema>;
 
 export const BriefFieldSchema = z.object({
+  source: z.literal("reply").optional(),
   slot: SlotKeySchema,
   label: z.string(),
   value: z.string(),
@@ -170,6 +171,7 @@ export const BriefFieldSchema = z.object({
 export type BriefField = z.infer<typeof BriefFieldSchema>;
 
 export const ClientQuestionSchema = z.object({
+  resolvedByReply: z.boolean().optional(),
   id: z.string(),
   slot: SlotKeySchema,
   priority: z.union([z.literal(1), z.literal(2), z.literal(3)]),
@@ -181,6 +183,18 @@ export const ClientQuestionSchema = z.object({
   manuallyEdited: z.boolean().default(false),
 });
 export type ClientQuestion = z.infer<typeof ClientQuestionSchema>;
+
+export const ProjectTypeSchema = z.enum(["auto", "website", "mobile_app", "web_app", "dashboard_data", "video_design", "other"]);
+export type ProjectType = z.infer<typeof ProjectTypeSchema>;
+export const ScopeRiskSchema = z.object({
+  code: z.enum(["EXCLUDED_VS_REQUESTED", "CONFLICTING_COUNTS", "CONFLICTING_DATES_OR_BUDGETS",
+    "URGENT_TIMELINE_BROAD_SCOPE", "AMBITION_WITHOUT_ANCHORS"]),
+  severity: z.enum(["contradiction", "tension"]),
+  slot: SlotKeySchema,
+  message: z.string(),
+  quotes: z.array(QuoteOffsetSchema.extend({ quote: z.string() })).min(1),
+});
+export type ScopeRiskItem = z.infer<typeof ScopeRiskSchema>;
 
 export const AnalysisResultSchema = z.object({
   requestId: z.string(),
@@ -202,7 +216,11 @@ export const AnalysisResultSchema = z.object({
   briefFields: z.array(BriefFieldSchema).length(7),
   deliverablesChecklist: z.array(DeliverableChecklistItemSchema),
   questions: z.array(ClientQuestionSchema),
+  scopeRisks: z.array(ScopeRiskSchema).default([]),
   meta: z.object({
+    selectedProjectType: ProjectTypeSchema.default("auto"),
+    resolvedProjectType: ProjectTypeSchema.exclude(["auto"]).default("other"),
+    replyStarts: z.array(z.number().int().positive()).optional(),
     charCount: z.number().int().nonnegative(),
     vagueTermsDetected: z.number().int().nonnegative(),
     hasWhatsAppFormatting: z.boolean(),
@@ -212,6 +230,7 @@ export const AnalysisResultSchema = z.object({
 export type AnalysisResult = z.infer<typeof AnalysisResultSchema>;
 
 export const AnalyzeRequestSchema = z.object({
+  selectedProjectType: ProjectTypeSchema.optional(),
   rawText: z
     .string()
     .transform((s) => s.replace(/\r\n/g, "\n"))

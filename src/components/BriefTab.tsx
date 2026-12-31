@@ -30,6 +30,7 @@ export default function BriefTab({ result, change, copy, draft, setDraft }: Edit
         <h3><span>0{index + 1}</span>{field.label}
           {unresolved ? <span className="badge unclear"><CircleDashed aria-hidden="true" size={14}/>To be confirmed</span>
             : !manual && <span className="badge confirmed"><CheckCircle2 aria-hidden="true" size={14}/>Confirmed</span>}
+          {field.source && <span className="edited">Client reply</span>}
           {manual && <span className="edited"><PencilLine size={13}/>Edited by you</span>}
         </h3>
         {field.needsReconfirmation && <div className="notice">

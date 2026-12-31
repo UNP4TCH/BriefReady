@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { POST } from "@/app/api/analyze/route";
-import { samplePresets } from "@/data/samplePresets";
+import samplePresets from "./fixtures/phase5-presets.json";
 import { AnalysisResultSchema, SEVEN_SLOTS, type LlmExtractedItem, type SlotKey } from "@/types/brief";
 import { clientIp, createRateLimiter } from "@/lib/rateLimiter";
 

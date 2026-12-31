@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { normalizeInput } from "@/lib/inputNormalizer";
 import { scanLocal } from "@/lib/localScanner";
-import { samplePresets } from "@/data/samplePresets";
+import samplePresets from "./fixtures/phase5-presets.json";
 import { detectPII, redactPII } from "@/lib/piiDetector";
 
 test("preserves spaces, Unicode and offsets after CRLF ingestion", () => {

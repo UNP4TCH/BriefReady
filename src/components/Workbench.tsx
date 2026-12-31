@@ -2,7 +2,11 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Toast from "./Toast";
-import type { AnalysisResult } from "@/types/brief";
+import { samplePresets } from "@/data/samplePresets";
+import { Limited, requestAnalysis } from "./requestAnalysis";
+import { maskPII, restorePII } from "@/lib/piiDetector";
+import type { DraftResult } from "@/lib/workbench";
+import type { ProjectType } from "@/types/brief";
 import Header from "./Header";
 import InputWorkspace from "./InputWorkspace";
 import type { Tab } from "./SplitWorkbench";
@@ -18,7 +22,15 @@ export default function Workbench() {
   const [message, notify] = useState<{ text: string } | null>(null);
   const dismiss = useCallback(() => notify(null), []);
   const [rawText, setRawText] = useState("");
-  const [analysisResult, setResult] = useState<AnalysisResult | null>(null);
+  const [analysisResult, setResult] = useState<DraftResult | null>(null);
+  const [project, choose] = useState<ProjectType>("auto");
+  const [mask, toggleMask] = useState(true);
+  const [tokens, remember] = useState(new Map<string,string>());
+  const [autorun, schedule] = useState(false);
+  const localOnly = false;
+  const update = (next: DraftResult) => {
+    setResult(next); setRawText(next.rawText); choose(next.meta.selectedProjectType);
+  };
   const [activeTab, setTab] = useState<Tab>("audit");
   const [activeHighlightId, highlight] = useState("");
   const [isAnalyzing, loading] = useState(false);
@@ -34,11 +46,17 @@ export default function Workbench() {
       if (cancelled) return;
       try {
         const stored = sessionStorage.getItem(sessionKey);
-        if (stored) {
+        const query = new URLSearchParams(location.search);
+        const sample = samplePresets.find(p => p.id === query.get("preset"));
+        if (sample && !stored) {
+          setRawText(sample.text);
+          schedule(query.get("autorun") === "1");
+          history.replaceState(null, "", location.pathname);
+        } else if (stored) {
           const { Session } = await loadReview();
           if (cancelled) return;
           const saved = Session.parse(JSON.parse(stored));
-          setEditing(saved.editing); setRawText(saved.rawText); setResult(saved.analysisResult);
+          choose(saved.project); setEditing(saved.editing); setRawText(saved.rawText); setResult(saved.analysisResult);
           setTab(saved.activeTab); highlight(saved.activeHighlightId); setDraft(saved.draft);
           notify({ text: "Session restored" });
         }
@@ -54,11 +72,21 @@ export default function Workbench() {
     if (!ready) return;
     try {
       if (!rawText && !analysisResult) sessionStorage.removeItem(sessionKey);
-      else sessionStorage.setItem(sessionKey, JSON.stringify({ rawText, editing, analysisResult, activeTab, activeHighlightId, draft }));
+      else sessionStorage.setItem(sessionKey, JSON.stringify({ project, rawText, editing, analysisResult, activeTab, activeHighlightId, draft }));
     } catch {
       queueMicrotask(() => notify({ text: "Tab storage unavailable. Copy your work before refreshing." }));
     }
-  }, [ready, editing, rawText, analysisResult, activeTab, activeHighlightId, draft]);
+  }, [ready, project, editing, rawText, analysisResult, activeTab, activeHighlightId, draft]);
+
+  useEffect(() => {
+    if (ready && autorun) {
+      const timer = setTimeout(() => {
+        schedule(false);
+        document.querySelector<HTMLFormElement>("form.intake")?.requestSubmit();
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [ready, autorun]);
 
   async function copy(text: string) {
     try {
@@ -82,9 +110,9 @@ export default function Workbench() {
     requestAnimationFrame(() => document.getElementById(activeTab)?.focus());
   }
 
-  function accept(result: AnalysisResult) {
+  function accept(result: DraftResult) {
     setDraft(""); setEditing(false); setTab("audit"); highlight("");
-    setResult(result);
+    update(result);
     requestAnimationFrame(() => document.getElementById("audit")?.focus({ preventScroll: true }));
   }
 
@@ -92,48 +120,36 @@ export default function Workbench() {
     cancelAnalysis();
     setEditing(!clear);
     if (clear) {
+      choose("auto"); remember(new Map()); toggleMask(true);
       setRawText(""); setResult(null); setDraft(""); setTab("audit"); highlight("");
       notify({ text: "Session cleared" });
     }
     requestAnimationFrame(() => document.getElementById("request")?.focus());
   }
 
-  async function localAnalysis() {
-    const controller = new AbortController();
-    current.current = controller;
-    try {
-      const { analyzeLocally } = await loadReview();
-      if (!controller.signal.aborted) accept(analyzeLocally(rawText));
-    } catch {
-      if (!controller.signal.aborted) setError("Local analysis unavailable. Please retry.");
-    }
-  }
-
-  async function analyze() {
+  async function analyze(forceLocal = false) {
     setLimited(false);
+    const { masked, map } = maskPII(rawText);
+    if (mask && masked.length > 8000) {
+      setError("Masking would exceed 8,000 characters. Please shorten the message.");
+      return;
+    }
     const controller = new AbortController();
     current.current = controller;
     loading(true); stage(0); setError("");
     const timer = setInterval(() => stage(previous => Math.min(previous + 1, 3)), 750);
     try {
-      const [response, { AnalysisResultSchema }] = await Promise.all([
-        fetch("/api/analyze", { method: "POST", signal: controller.signal,
-          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rawText }) }),
-        loadReview(),
-      ]);
-      if (response.status === 429) {
-        if (controller.signal.aborted) return;
-        setLimited(true);
-        const retry = Number(response.headers.get("Retry-After"));
-        setError(retry > 0 && Number.isFinite(retry) ? "Request limit reached. Retry in " + retry + " seconds."
-          : "Request limit reached. Please retry later or run local analysis.");
-        return;
+      const data = await requestAnalysis(mask ? masked : rawText, project, localOnly || forceLocal, controller.signal,
+        forceLocal ? "RATE_LIMIT" : "LOCAL_ONLY");
+      if (!controller.signal.aborted) {
+        remember(mask ? map : new Map());
+        accept(data);
       }
-      if (!response.ok) throw new Error();
-      const data = AnalysisResultSchema.parse(await response.json());
-      if (!controller.signal.aborted) accept(data);
-    } catch {
-      if (!controller.signal.aborted) setError("Analysis failed. Your message is still here. Please try again.");
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setLimited(err instanceof Limited);
+        setError(err instanceof Limited ? err.message : "Analysis failed. Your message is still here. Please try again.");
+      }
     } finally {
       clearInterval(timer);
       if (current.current === controller) { current.current = null; loading(false); }
@@ -144,12 +160,14 @@ export default function Workbench() {
   return <div className={reviewing ? "workspace reviewing" : "workspace"}>
     <Header dirty={!!rawText || !!analysisResult} clear={() => reset(true)}/>
     <main inert={!ready}><Suspense fallback={<p role="status">Loading review…</p>}>{reviewing
-      ? <SplitWorkbench result={analysisResult} change={setResult} tab={activeTab} setTab={setTab}
+      ? <SplitWorkbench result={analysisResult} change={update} localOnly={localOnly} tab={activeTab} setTab={setTab}
           active={activeHighlightId} highlight={highlight} edit={() => reset(false)}
           draft={draft} setDraft={setDraft} copy={copy}/>
-      : <InputWorkspace returnToReview={editing && analysisResult ? returnToReview : undefined} text={rawText} change={text => { setRawText(text); setError(""); }}
+      : <InputWorkspace project={project} choose={choose} mask={mask} toggleMask={toggleMask}
+          restored={tokens.size && analysisResult?.rawText === rawText ? restorePII(rawText, tokens) : undefined}
+          returnToReview={editing && analysisResult ? returnToReview : undefined} text={rawText} change={text => { setRawText(text); setError(""); }}
           loading={isAnalyzing} stage={loadingStage} error={error} analyze={analyze}
-          local={limited ? localAnalysis : undefined}/>}
+          local={limited ? () => analyze(true) : undefined}/>}
     </Suspense></main>
     <footer>CODE VERSE <span>Drafts stay in this tab until cleared or closed.</span></footer>
     <Toast message={message} dismiss={dismiss}/>

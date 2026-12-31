@@ -37,3 +37,5 @@ Thumbs.db
 /specs/*
 !/specs/sample-presets.json
 !/specs/vague-lexicon.json
+
+/briefready_phase6_autonomous_pack*/

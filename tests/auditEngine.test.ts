@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { samplePresets } from "@/data/samplePresets";
+import samplePresets from "./fixtures/phase5-presets.json";
 import { SEVEN_SLOTS } from "@/types/brief";
 import { audit } from "./fixtures";
 

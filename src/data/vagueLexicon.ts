@@ -5,7 +5,7 @@ export const vagueLexicon = {
   ...lexicon,
   negationCues: [...lexicon.negationCues, "exclude", "excluded", "out of scope", "omit", "remove",
     "drop", "neither", "nor", "cant", "wont", "doesnt", "didnt", "unnecessary", "not required",
-    "not needed", "nahi chahiye", "don't want", "do not want", "not want", "not need",
+    "not needed", "don't want", "do not want", "not want", "not need",
     "can't", "cannot", "won't", "didn't", "isn't", "aren't", "shouldn't", "mustn't"],
   vagueTerms: [...lexicon.vagueTerms,
     { phrase: "not sure about budget", defaultSlot: "budget_constraints", reason: "Budget is undecided." },

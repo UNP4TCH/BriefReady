@@ -62,9 +62,9 @@ export async function POST(request: Request) {
     ? { ok: false as const, reason: "EMPTY_AI_EXTRACTION" } : response;
   const mode = extraction.ok ? "ai" : "fallback";
   const candidates = extraction.ok ? extraction.data.extractions : buildFallbackExtractions(input, scan).extractions;
-  const guarded = runEvidenceGuard(input.rawText, candidates, mode);
+  const guarded = runEvidenceGuard(input.rawText, candidates, mode, body.selectedProjectType);
   const result = buildAuditResult(input, guarded, extraction.ok ? extraction.data.suggestedQuestions : [], mode, {
-    requestId: crypto.randomUUID(), analyzedAt: new Date().toISOString(), latencyMs: 0,
+    selectedProjectType: body.selectedProjectType, requestId: crypto.randomUUID(), analyzedAt: new Date().toISOString(), latencyMs: 0,
     fallbackReason: extraction.ok ? undefined : extraction.reason,
   });
   result.meta.latencyMs = Math.round(performance.now() - start);

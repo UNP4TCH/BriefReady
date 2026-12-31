@@ -1,6 +1,6 @@
 import { AlertTriangle, Ban, CheckCircle2, CircleDashed, PencilLine, ShieldAlert, Quote } from "lucide-react";
 import type { AnalysisResult, SlotAudit, VerifiedItem } from "@/types/brief";
-import { isNegatedQuote, resolveQuoteOffset } from "@/lib/evidenceGuard";
+import { isNegatedQuote, resolveQuoteOffset, isRelevant } from "@/lib/evidenceGuard";
 
 const badges = {
   confirmed: [CheckCircle2, "Confirmed"], unclear: [AlertTriangle, "Unclear"],
@@ -15,19 +15,36 @@ function Badge({ status }: { status: VerifiedItem["classification"] }) {
 type Props = {
   result: AnalysisResult; active: string; filter: string; setFilter: (s: string) => void;
   select: (id: string) => void; update: (id: string, status: SlotAudit["status"], quote?: string) => void;
+  cite: (q: {start: number; end: number; quote: string}) => void;
   expanded: boolean; toggle: (open: boolean) => void;
 };
 
-export default function AuditTab({ result, active, filter, setFilter, select, update, expanded, toggle }: Props) {
+export default function AuditTab({ result, cite, active, filter, setFilter, select, update, expanded, toggle }: Props) {
   const filters = ["All", "Confirmed", "Unclear", "Missing", "Exclusions"];
   if (result.quarantined.length) filters.push("Quarantined");
   const all = filter === "All";
   function finding(item: VerifiedItem) {
     const status = item.classification;
+    const { start, end } = item.offset;
+    const provenance = start >= (result.meta.replyStarts?.[0] ?? Infinity) ? "Client Reply"
+      : item.source === "manual" ? "Manual" : item.source === "ai" ? "Verified AI"
+      : result.engineMode === "ai" ? "Local Backfill" : "Local Fallback";
     return <div key={item.id} className={"finding" + (active === item.id ? " selected" : "")}>
       <button className="quote" data-audit={item.id} onClick={() => select(item.id)}>
         <Quote size={15}/>{item.verbatimQuote}
       </button>
+      <details className="proof">
+        <summary>Evidence</summary>
+        <blockquote>{item.verbatimQuote}</blockquote>
+        <p>Chars {start}–{end} · <span className="edited">{provenance}</span></p>
+        <ul>
+          <li>Verbatim offset match · {result.rawText.slice(start,end) === item.verbatimQuote ? "✓ Passed" : "Review"}</li>
+          <li>Negation window · {status === "excluded" ? "Exclusion" : isNegatedQuote(result.rawText,item.verbatimQuote) ? "Conflict" : "✓ Passed"}</li>
+          <li>Slot relevance · {isRelevant(item.slot,item.verbatimQuote,result.meta.resolvedProjectType) ? "✓ Passed" : "Check context"}</li>
+          <li>Vague or historical wording · {item.guardNote ? "Downgraded · " + item.guardNote : item.ambiguityReason ?? "✓ Passed"}</li>
+        </ul>
+        {item.manuallyEdited && <p>Originally {item.originalClassification} → Edited by you to {status}</p>}
+      </details>
       {status === "unclear" && <p>{item.ambiguityReason || "Clarify this detail with the client."}</p>}
       {item.downgradedByGuard && !item.manuallyEdited && <small>Downgraded by EvidenceGuard</small>}
       <div className="flex flex-wrap gap-2 items-center">
@@ -45,6 +62,14 @@ export default function AuditTab({ result, active, filter, setFilter, select, up
     <h2 className="sr-only">Audit Breakdown</h2>
     <div className="filters">{filters.map(f => <button key={f} aria-pressed={filter === f}
       onClick={() => { setFilter(f); if (f === "Quarantined") toggle(true); }}>{f}</button>)}</div>
+    {all && !!result.scopeRisks.length && <section id="risks" tabIndex={-1} className="slot">
+      <h3>ScopeSense</h3>
+      {result.scopeRisks.map((risk,index) => <div className={risk.severity === "contradiction" ? "conflict" : "tension"} key={index}>
+        <strong>{risk.severity === "contradiction" ? "Hard contradiction" : "Scope tension"}</strong>
+        <p>{risk.message}</p>
+        {risk.quotes.map((q,i) => <button className="quote" key={i} onClick={() => cite(q)}><Quote size={14}/>{q.quote}</button>)}
+      </div>)}
+    </section>}
     {result.slots.map((s, i) => {
       const items = s.items.filter(item => all || item.classification === filter.toLowerCase());
       if (!all && !items.length && s.status !== filter.toLowerCase()) return null;
