@@ -41,3 +41,9 @@ Thumbs.db
 /briefready_phase6_autonomous_pack*/
 
 /public/engines/
+
+# Keep internal documentation and local QA artifacts private
+*.md
+!/README.md
+/.taste-skill/
+/qa*.png
