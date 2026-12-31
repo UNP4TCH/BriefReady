@@ -1,0 +1,30 @@
+[
+  {
+    "id": "vague-one-liner",
+    "label": "Vague One Liner",
+    "badge": "Prompt Example",
+    "description": "Tests strict zero-invention when almost every scoping decision is missing.",
+    "text": "Build a modern website quickly"
+  },
+  {
+    "id": "centrepiece-negative-test",
+    "label": "Negative Test (Demo)",
+    "badge": "Recommended Demo",
+    "description": "Combines vague styling, an unclear deadline, explicit exclusions, and missing content/hosting ownership.",
+    "text": "Hi, we need a clean and modern website for our dental clinic ASAP. It should have a Home page, Services page, and an Appointment Inquiry form. Please note we do NOT need online payments or a blog right now. Budget is around ₹35,000 and it just needs to look professional and user-friendly."
+  },
+  {
+    "id": "business-site-partial",
+    "label": "Business Site Brief",
+    "badge": "Real Audit Style",
+    "description": "Partially specified request with explicit pages and prepared assets, but vague quality criteria and missing handover.",
+    "text": "Looking for a developer to build a 4-page business website (Home, About, Projects, Contact) for our construction firm. Budget is ₹50,000. We already have all text copy, logo files, and site photos ready in a Google Drive folder. We want something very different and captivating that feels polished, and we need it live before 25 January."
+  },
+  {
+    "id": "messy-whatsapp-chat",
+    "label": "Messy WhatsApp Chat",
+    "badge": "Chat Format",
+    "description": "Informal forwarded chat message with timestamps, partial features, explicit exclusion, and unresolved deadlines.",
+    "text": "[10:14 PM, 28/12/2026] Rohit (Client): Hey bro, need a simple website for my cafe\n[10:15 PM, 28/12/2026] Rohit (Client): Nothing too complicated, just menu display and Google Maps location + WhatsApp order button\n[10:15 PM, 28/12/2026] Rohit (Client): Don't need a full cart or login system\n[10:16 PM, 28/12/2026] Rohit (Client): Need it soon at a reasonable budget, make it look good on phones"
+  }
+]

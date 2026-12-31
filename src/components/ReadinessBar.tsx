@@ -1,0 +1,16 @@
+import { AlertTriangle, ShieldCheck, ShieldAlert, CheckCircle2 } from "lucide-react";
+import type { AnalysisResult } from "@/types/brief";
+
+export default function ReadinessBar({ result: r, open }: { result: AnalysisResult; open: () => void }) {
+  const ready = r.confirmedSlotCount >= 6;
+  const Icon = ready ? CheckCircle2 : AlertTriangle;
+  const count = r.quarantined.length;
+  return <section aria-label="Project readiness" aria-live="polite" aria-atomic="true" className="paper readiness">
+    <div><strong>{r.confirmedSlotCount} of 7 scoping slots confirmed</strong>
+      <span className={ready ? "good" : "warning"}><Icon aria-hidden="true" size={16}/>{r.readinessMessage}</span></div>
+    {r.engineMode === "ai" ? <span className="badge confirmed"><ShieldCheck aria-hidden="true" size={16}/>Verified AI + EvidenceGuard</span>
+      : <span className="notice"><AlertTriangle aria-hidden="true" size={17}/>Fallback Mode · Local Rule Scanner is active because AI extraction was unavailable.</span>}
+    {count > 0 && <button className="badge excluded" onClick={open}><ShieldAlert aria-hidden="true" size={16}/>
+      {count} unverified claim{count === 1 ? "" : "s"} blocked by EvidenceGuard</button>}
+  </section>;
+}

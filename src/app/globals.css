@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@import "./workbench.css";
+@import "./editors.css";
+
+:root {
+  --bg-canvas: #F7F6F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F0EEE8;
+  --text-primary: #242424;
+  --text-strong: #171717;
+  --text-muted: #777772;
+  --border-stone: #E5E3DC;
+  --accent-teal: #397C76;
+  --accent-amber: #B98248;
+  --accent-crimson: #B84A39;
+}
+
+body {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-inter), sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-manrope), sans-serif;
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+h1 {
+  font-weight: 800;
+}

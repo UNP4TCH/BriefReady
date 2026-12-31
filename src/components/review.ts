@@ -1,0 +1,31 @@
+import "./configureValidation";
+import { z } from "zod";
+import { buildAuditResult } from "@/lib/auditEngine";
+import { normalizeInput } from "@/lib/inputNormalizer";
+import { buildFallbackExtractions } from "@/lib/localScanner";
+import { runEvidenceGuard } from "@/lib/evidenceGuard";
+import { DraftResultSchema, restoreReview } from "@/lib/workbench";
+
+export { AnalysisResultSchema } from "@/types/brief";
+export { default } from "./SplitWorkbench";
+
+export const Session = z.object({
+  rawText: z.string().max(8000), editing: z.boolean().default(false),
+  analysisResult: DraftResultSchema.nullable(),
+  activeTab: z.enum(["audit", "brief", "questions"]), activeHighlightId: z.string(), draft: z.string(),
+}).transform(saved => {
+  const result = saved.analysisResult;
+  if (!result) return { ...saved, editing: false };
+  if (!saved.editing && saved.rawText !== result.rawText) throw new Error("Draft text mismatch");
+  return { ...saved, analysisResult: restoreReview(result) };
+});
+
+export function analyzeLocally(rawText: string) {
+  const input = normalizeInput(rawText);
+  const start = performance.now();
+  const guard = runEvidenceGuard(input.rawText, buildFallbackExtractions(input).extractions, "fallback");
+  return buildAuditResult(input, guard, [], "fallback", {
+    requestId: crypto.randomUUID(), analyzedAt: new Date().toISOString(), fallbackReason: "RATE_LIMIT",
+    latencyMs: Math.round(performance.now() - start),
+  });
+}

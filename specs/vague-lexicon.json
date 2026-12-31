@@ -1,0 +1,173 @@
+{
+  "version": "2.0",
+  "description": "Deterministic subjective terms grounded in BriefReady's Round 1 10-request empirical audit plus common client buzzwords.",
+  "vagueTerms": [
+    {
+      "phrase": "modern",
+      "defaultSlot": "deliverables",
+      "reason": "No visual reference, style guide, or concrete design examples provided."
+    },
+    {
+      "phrase": "clean",
+      "defaultSlot": "deliverables",
+      "reason": "Subjective aesthetic term with no layout density or reference sites specified."
+    },
+    {
+      "phrase": "simple",
+      "defaultSlot": "core_features",
+      "reason": "Does not define page count, user flows, or excluded functionality."
+    },
+    {
+      "phrase": "quickly",
+      "defaultSlot": "hard_deadline",
+      "reason": "No calendar date or fixed turnaround window stated."
+    },
+    {
+      "phrase": "asap",
+      "defaultSlot": "hard_deadline",
+      "reason": "Urgent intent without an exact launch date or milestone."
+    },
+    {
+      "phrase": "soon",
+      "defaultSlot": "hard_deadline",
+      "reason": "Open ended timeframe that creates delivery date disputes."
+    },
+    {
+      "phrase": "urgent",
+      "defaultSlot": "hard_deadline",
+      "reason": "Indicates rush priority but leaves the hard deadline undefined."
+    },
+    {
+      "phrase": "user-friendly",
+      "defaultSlot": "definition_of_done",
+      "reason": "No measurable usability, accessibility, or device responsiveness criteria."
+    },
+    {
+      "phrase": "user friendly",
+      "defaultSlot": "definition_of_done",
+      "reason": "No measurable usability, accessibility, or device responsiveness criteria."
+    },
+    {
+      "phrase": "professional",
+      "defaultSlot": "definition_of_done",
+      "reason": "Subjective quality label without defined acceptance criteria."
+    },
+    {
+      "phrase": "polished",
+      "defaultSlot": "definition_of_done",
+      "reason": "No objective visual polish benchmark or revision limit stated."
+    },
+    {
+      "phrase": "captivating",
+      "defaultSlot": "deliverables",
+      "reason": "Highly subjective aesthetic goal with no measurable reference."
+    },
+    {
+      "phrase": "very different",
+      "defaultSlot": "deliverables",
+      "reason": "Requests differentiation without naming competitors or desired style."
+    },
+    {
+      "phrase": "not like any other",
+      "defaultSlot": "deliverables",
+      "reason": "Unbounded originality expectation without visual direction."
+    },
+    {
+      "phrase": "look good",
+      "defaultSlot": "definition_of_done",
+      "reason": "No concrete visual approval standard or brand guidelines."
+    },
+    {
+      "phrase": "sexy",
+      "defaultSlot": "deliverables",
+      "reason": "Informal visual preference with no actionable design criteria."
+    },
+    {
+      "phrase": "not much",
+      "defaultSlot": "core_features",
+      "reason": "Minimizes scope verbally without listing exact pages or features."
+    },
+    {
+      "phrase": "nothing too complicated",
+      "defaultSlot": "core_features",
+      "reason": "Leaves actual feature boundaries open to interpretation."
+    },
+    {
+      "phrase": "not over-engineered",
+      "defaultSlot": "budget_constraints",
+      "reason": "Does not specify preferred stack, CMS, or architectural boundaries."
+    },
+    {
+      "phrase": "reasonable budget",
+      "defaultSlot": "budget_constraints",
+      "reason": "No actual financial range or maximum cap stated."
+    },
+    {
+      "phrase": "affordable",
+      "defaultSlot": "budget_constraints",
+      "reason": "Relative cost term with no concrete currency amount."
+    },
+    {
+      "phrase": "bring my vision to life",
+      "defaultSlot": "definition_of_done",
+      "reason": "High expectation with no written scope or sign off criteria."
+    },
+    {
+      "phrase": "basic bugs",
+      "defaultSlot": "definition_of_done",
+      "reason": "Does not define bug severity, browser matrix, or support duration."
+    },
+    {
+      "phrase": "reliable",
+      "defaultSlot": "definition_of_done",
+      "reason": "No uptime, hosting, or testing expectation specified."
+    },
+    {
+      "phrase": "proper knowledge",
+      "defaultSlot": "definition_of_done",
+      "reason": "Unclear technical qualification or code quality expectation."
+    },
+    {
+      "phrase": "premium",
+      "defaultSlot": "deliverables",
+      "reason": "Subjective brand feel without design assets or reference links."
+    },
+    {
+      "phrase": "sleek",
+      "defaultSlot": "deliverables",
+      "reason": "Subjective styling cue without examples or UI guidelines."
+    },
+    {
+      "phrase": "creativity",
+      "defaultSlot": "deliverables",
+      "reason": "Open ended creative expectation with no boundaries or moodboard."
+    }
+  ],
+  "negationCues": [
+    "no",
+    "not",
+    "don't",
+    "dont",
+    "do not",
+    "doesn't",
+    "does not",
+    "without",
+    "never",
+    "skip",
+    "except",
+    "excluding",
+    "avoid",
+    "no need",
+    "don't need",
+    "do not need",
+    "won't need",
+    "not needed",
+    "no requirement for",
+    "nahi"
+  ],
+  "concreteAnchorPatterns": {
+    "currency": "(?:₹|Rs\\.?|INR|\\$|USD|€|EUR|£)\\s?\\d[\\d,]*(?:\\.\\d+)?(?:\\s?(?:k|K|lakh|lakhs|L))?|\\d[\\d,]*\\s?(?:INR|USD|rupees|dollars)",
+    "pageCount": "\\b\\d+(?:\\s?(?:-|–|to)\\s?\\d+)?\\s+(?:pages?|screens?|sections?|templates?)\\b",
+    "explicitDate": "\\b(?:\\d{1,2}\\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}|\\d+\\s+(?:days?|weeks?|months?))\\b"
+  }
+}

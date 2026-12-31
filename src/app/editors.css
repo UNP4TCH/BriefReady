@@ -1,0 +1,51 @@
+.editorSheet { font-size: 14px; padding-bottom: 4px; }
+.editorSheet p { color: #615f59; font-size: 13px; margin: 6px 0; }
+.editorSheet button:disabled { cursor: not-allowed; opacity: .58; }
+.copyBar, .questionHead, .addTask, .questionHead label, .briefField h3, .question ol, .toast {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.copyBar { padding: 18px 0; border-bottom: 1px solid var(--border-stone); margin-bottom: 18px; }
+.copyBar button { padding: 11px 15px; font-size: 13px; gap: 8px; border-radius: 9px; }
+.titleField { display: block; margin: 16px 0; font-weight: 600; }
+.titleField input, .inlineEditor, .addTask input {
+  width: 100%; min-width: 0; min-height: 42px; border: 1px solid #dad8cf; border-radius: 8px;
+  padding: 10px 12px; font: 400 14px/1.55 var(--font-inter), sans-serif; color: var(--text-primary);
+  background: #fcfcfa;
+}
+.titleField textarea { margin-top: 8px; font-weight: 600; font-size: 16px; }
+.inlineEditor { resize: none; overflow: hidden; }
+.inlineEditor:focus, .titleField input:focus, .addTask input:focus {
+  outline: 2px solid var(--accent-teal); outline-offset: 1px; background: white;
+}
+.briefField { padding: 16px 0; border-top: 1px solid var(--border-stone); }
+.briefField h3 { margin-bottom: 10px; font-size: 15px; font-weight: 700; }
+.briefField .badge { margin-left: auto; }
+.editorSheet input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent-teal); cursor: pointer; }
+.taskRow { display: grid; grid-template-columns: 20px minmax(0,1fr) 34px; gap: 10px; align-items: start; margin: 12px 0; }
+.taskRow input { margin-top: 13px; }
+.taskRow button { min-height: 42px; }
+.taskRow button:hover { background: #faeae7; border-radius: 8px; }
+.taskRow:has(:checked) textarea { color: #63625b; text-decoration: line-through; }
+.addTask { margin-top: 14px; }
+.addTask input { flex: 1 1 160px; }
+.questionHead { margin-bottom: 12px; font-size: 13px; }
+.questionHead button { margin-left: auto; }
+.priority { color: #375d58; font-size: 12px; font-weight: 600; }
+.question:not(:has(:checked)) { background: #f7f6f2; border-style: dashed; }
+.question ol { margin-top: 10px; gap: 6px; }
+.question li { background: var(--bg-subtle); border-radius: 6px; padding: 6px 9px; font-size: 12px; }
+.editorSheet .edited { margin-top: 5px; }
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2;
+  width: max-content; max-width: calc(100% - 32px); background: var(--text-primary); color: white;
+  border-radius: 12px; padding: 9px 12px 9px 18px; box-shadow: 0 4px 18px #17171720;
+}
+.toast button { width: 32px; height: 32px; }
+@media (max-width: 650px) {
+  .copyBar button, .addTask button { width: 100%; }
+  .questionHead { gap: 6px; }
+  .questionHead button { padding: 7px; font-size: 12px; }
+  .editorSheet .question { padding: 10px; }
+  .inlineEditor, .addTask input { font-size: 16px; }
+  .briefField .badge { margin-left: 0; }
+}
