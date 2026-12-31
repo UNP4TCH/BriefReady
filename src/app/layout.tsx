@@ -1,14 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { APP_URL } from "./site";
-import { Inter, Manrope, IBM_Plex_Mono } from "next/font/google";
+import { Figtree, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex", display: "swap" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
 export const viewport: Viewport = {
-  themeColor: "#F7F8FA",
+  themeColor: "#F8F8F7",
   width: "device-width",
   initialScale: 1,
 };
@@ -29,8 +28,8 @@ export const metadata: Metadata = {
     "requirements verification",
     "project scoping tool",
   ],
-  authors: [{ name: "Susmit Dey — CODE VERSE" }],
-  creator: "CODE VERSE",
+  authors: [{ name: "Susmit Dey" }],
+  creator: "Susmit Dey",
   applicationName: "BriefReady",
   alternates: {
     canonical: "/",
@@ -58,8 +57,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${manrope.variable} ${mono.variable}`}>
-      <body>{children}</body>
+    <html data-theme="light" lang="en" className={`${figtree.variable} ${mono.variable}`}>
+      <body>
+        <svg className="contours" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+          {Array.from({ length: 22 }, (_, i) => (
+            <path key={i} d={`M${740 + i * 16} -60 C 990 210 1180 -120 1280 200 S 1510 530 1560 ${550 + i * 16}`}
+              transform={`translate(${-i * 7},${i * 9})`}/>
+          ))}
+        </svg>
+        {children}
+      </body>
     </html>
   );
 }

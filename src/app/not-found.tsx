@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/ThemeToggle";
 import Link from "next/link";
 
 // Keep recovery links usable even when the client router fails to load.
@@ -9,7 +10,7 @@ const destinations = [
 
 export default function NotFound() {
   return <div className="workspace info">
-    <header className="mast"><span className="brand">BriefReady</span></header>
+    <header className="mast"><span className="brand">BriefReady</span><ThemeToggle/></header>
     <main className="missingPage">
       <h1><span>404</span> Page not found</h1>
       <p>We couldn’t find that page. Your workbench draft stays in this tab.</p>
@@ -17,6 +18,6 @@ export default function NotFound() {
         {destinations.map(link => <Link prefetch={false} href={link.href} key={link.href} className={link.style}>{link.label}</Link>)}
       </div>
     </main>
-    <footer>CODE VERSE <span>Drafts stay in this tab until cleared or closed.</span></footer>
+    <footer><span>Drafts stay in this tab until cleared or closed.</span></footer>
   </div>;
 }

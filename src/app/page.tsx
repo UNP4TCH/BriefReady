@@ -1,30 +1,30 @@
-import { Paperclip, MessageCircle, Mail, ImageIcon, AudioLines } from "lucide-react";
+import { Download, FolderOpen, Globe, Stethoscope, Coffee, Languages, ChartColumn, Clapperboard, ShieldAlert, Paperclip, MessageCircle, Mail, ImageIcon, AudioLines } from "lucide-react";
 import { samplePresets } from "@/data/samplePresets";
 import NavLinks from "@/components/NavLinks";
 import QuickAnswers from "@/components/QuickAnswers";
 import Workbench from "@/components/Workbench";
 
-const softwareApplication = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "BriefReady",
-  "applicationCategory": "BusinessApplication",
-  "operatingSystem": "Web Browser",
-  "description": "Verification first project brief review workbench that separates confirmed client requirements from unclear wording and missing decisions.",
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "INR"
-  }
-};
+const subjects = [Globe, Stethoscope, Coffee, Languages, ChartColumn, Clapperboard, ShieldAlert];
 
 export default function Home() {
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(softwareApplication)}</script>
+      <div hidden itemScope itemType="https://schema.org/SoftwareApplication">
+        <meta itemProp="name" content="BriefReady"/>
+        <meta itemProp="applicationCategory" content="BusinessApplication"/>
+        <meta itemProp="operatingSystem" content="Web Browser"/>
+        <meta itemProp="description" content="Check client requests against quoted evidence and clarify missing decisions."/>
+        <div itemProp="offers" itemScope itemType="https://schema.org/Offer">
+          <meta itemProp="price" content="0"/><meta itemProp="priceCurrency" content="INR"/>
+        </div>
+      </div>
       <Workbench links={<NavLinks/>}
-        samples={samplePresets.map(({ id, label, badge, text }) => ({ id, label, badge, text }))}
+        samples={samplePresets.map(({ id, label, badge, text }, index) => {
+          const Subject = subjects[index];
+          return { id, label, badge, text, icon: <Subject size={19} aria-hidden="true"/> };
+        })}
         dock={{
+          save: <Download size={15}/>, open: <FolderOpen size={15}/>,
           browse: <><Paperclip size={15}/>Drop or browse</>,
           formats: [
             <span key="WhatsApp .txt"><MessageCircle size={15}/>WhatsApp .txt</span>,

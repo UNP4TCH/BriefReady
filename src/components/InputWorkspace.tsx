@@ -10,8 +10,8 @@ import { detectPII, redactPII } from "@/lib/piiDetector";
 export const stages = ["Scanning signals", "Extracting quotes", "Verifying evidence", "Building brief"];
 
 export type IntakeContent = {
-  samples: Pick<SamplePreset, "id" | "label" | "badge" | "text">[];
-  dock: { browse: React.ReactNode; formats: React.ReactNode[] };
+  samples: (Pick<SamplePreset, "id" | "label" | "badge" | "text"> & { icon: React.ReactNode })[];
+  dock: { save: React.ReactNode; open: React.ReactNode; browse: React.ReactNode; formats: React.ReactNode[] };
 };
 
 type Props = IntakeContent & { localOnly: boolean; onLocal: (v: boolean) => void; project: ProjectType; choose: (p: ProjectType) => void; restored?: string;
@@ -40,13 +40,9 @@ export default function InputWorkspace({ samples, dock, localOnly, onLocal, proj
     change(redacted);
   }
   const invalid = intakeBusy || text.trim().length < 5 || text.length > 8000;
-  return <section aria-label="Request workspace"><form className="paper intake" onSubmit={e => { e.preventDefault(); if (!invalid && !loading) analyze(); }}>
-    <div className="draft">
-    <ProjectSelector value={project} change={choose} disabled={loading}/>
-    <div className="specimen"><p className="cue">Need a <mark className="confirmed">4-page website by 20 Jan</mark>, something <mark className="unclear">modern</mark>, <mark className="excluded">no online payments</mark></p>
-    <p className="legend"><span className="good">Confirmed</span><span className="warning">Unclear</span><span className="danger">Excluded</span></p></div>
+  return <section aria-label="Request workspace"><form className="ts-proof intake" onSubmit={e => { e.preventDefault(); if (!invalid && !loading) analyze(); }}>
     <div className="composer">
-    <h2><label htmlFor="request"><PencilLine size={17}/>Client request</label></h2>
+    <h2><label htmlFor="request"><PencilLine size={17}/>Client message</label></h2>
     {returnToReview && <p className="tip">If the client answered your questions, use ReplyLoop in the Questions tab so you don’t lose your brief edits.</p>}
     {restored && restored !== text && <button type="button" className="quiet" onClick={() => replace(restored)}>Restore masked contacts</button>}
     <div className="writing">
@@ -82,23 +78,34 @@ export default function InputWorkspace({ samples, dock, localOnly, onLocal, proj
     <LocalIntakeHub dock={dock} change={replace} disabled={loading} lock={lock}/>
     {error && <p role="alert">{error}</p>}
     {local && <button className="quiet" type="button" disabled={invalid} onClick={local}>Run Local Fallback Analysis</button>}
+    </div>
+    <div className="inspector">
+    <ProjectSelector value={project} change={choose} disabled={loading}/>
     <div className="actions">
       {returnToReview ? <button className="quiet" type="button" onClick={returnToReview}>Return to Review</button>
         : null}
       <LocalToggle active={localOnly} toggle={onLocal} disabled={loading}/>
       <div className="sr-only" role="status" aria-live="polite">{loading ? stages[stage] : ""}</div>
-      <button className="primary" disabled={invalid || loading}>
+      <button className="primary ts-button" disabled={invalid || loading}>
         {loading ? <><LoaderCircle className="motion-safe:animate-spin" size={18}/>{stages[stage]}</> : <>Analyze Request <kbd aria-hidden="true">Ctrl+Enter</kbd></>}
       </button>
     </div>
     </div>
     <PrivacyNotice/>
-    </div>
     <div className="samples"><h2><ListChecks size={19}/>Try a sample</h2>
       {samples.map(p => <button type="button" key={p.id} disabled={loading || intakeBusy}
-        aria-pressed={text === p.text} onClick={() => replace(p.text)}>
-        {p.label}<span data-kind={p.id}>{p.badge}</span>
-        <small aria-hidden="true">{p.text.replace(/^\[.*?\] [^:]+: /, "").slice(0, 110)}</small>
+        aria-pressed={text === p.text} onClick={() => {
+          replace(p.text);
+          requestAnimationFrame(() => {
+            const field = document.getElementById("request") as HTMLTextAreaElement;
+            field.focus({ preventScroll: true });
+            field.setSelectionRange(0, 0);
+            field.scrollTop = 0;
+            field.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+          });
+        }}>
+        {p.icon}<span data-kind={p.id}>{p.badge}</span>
+        <strong>{p.label}</strong>
       </button>)}
     </div>
   </form></section>;

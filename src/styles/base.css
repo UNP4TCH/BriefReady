@@ -1,6 +1,11 @@
 @layer base {
   html { scroll-padding-top: 96px; }
-  body { background: var(--paper); color: var(--ink); font: 400 15px/1.6 var(--body); }
+  body { background: var(--canvas);
+    color: var(--ink); font: 450 16px/1.5 var(--body); min-height: 100svh; isolation: isolate;
+  }
+  .contours {
+    width: 100%; height: 820px; position: absolute; top: 0; z-index: -1;
+    fill: none; stroke: var(--edge); opacity: .18; pointer-events: none; }
   h1, h2, h3 {
     min-width: 0;
     font: 700 18px/1.25 var(--display);
@@ -12,7 +17,7 @@
   h2 { font-size: 22px; }
   p { text-wrap: pretty; }
   svg { flex-shrink: 0; }
-  :focus-visible { outline: 2px solid var(--good); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid #ff982f; outline-offset: 2px; }
   :is(textarea, .verbatim, [role=tabpanel]):focus-visible { outline-offset: -3px; }
   :is(input, textarea, select, button, [tabindex]) { scroll-margin-block: 16px; }
   button, select, summary, input[type=checkbox], mark[role=button] { cursor: pointer; }
@@ -24,17 +29,17 @@
     min-height: 36px;
     max-width: 100%;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 560;
     line-height: 1.4;
   }
   button:enabled:hover, summary:hover, a:hover { color: var(--good); background: var(--confirmed); }
   button, a, summary, .segments label {
-    border-radius: 8px;
-    transition: color .16s, background-color .16s, border-color .16s, box-shadow .16s, transform .16s;
+    border-radius: 5px;
+    transition: border-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
   }
   :disabled { cursor: not-allowed; color: var(--slate); }
   input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--good); vertical-align: middle; }
-  textarea, select, input:not([type]) { border: 1px solid var(--edge); padding: 8px 12px; border-radius: 9px; background: white; }
+  textarea, select, input:not([type]) { border: 1px solid var(--edge); padding: 8px 12px; border-radius: 9px; background: var(--sheet); }
   textarea { display: block; width: 100%; font-size: 16px; resize: vertical; }
   textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
   summary { padding-block: 12px; font-weight: 500; }
@@ -46,6 +51,15 @@
     input, select { font-size: 16px; }
     h1 { font-size: 32px; }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    body, .composer, .review, .source, .answers, .info section, .samples button {
+      transition: background-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
+    }
+    [role=tabpanel], details[open] > :not(summary), dialog[open] { animation: reveal .18s ease-out; }
+    [data-source]:focus, [data-audit]:focus, #request:focus { animation: trace .24s ease-out; }
+  }
+  @keyframes reveal { from { transform: translateY(3px); } }
+  @keyframes trace { from { box-shadow: inset 0 0 0 2px var(--blue); } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }

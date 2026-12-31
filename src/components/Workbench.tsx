@@ -7,7 +7,6 @@ import { Limited, requestAnalysis } from "./requestAnalysis";
 import { maskPII, restorePII } from "@/lib/piiDetector";
 import type { DraftResult } from "@/lib/workbench";
 import type { ProjectType } from "@/types/brief";
-import { Download, FolderOpen } from "lucide-react";
 import Header, { Footer } from "./Header";
 import PrivacyModal, { LocalToggle, PrivacyNotice, usePrivacy } from "./PrivacyModal";
 import { SESSION_BYTES } from "@/data/sessionLimits";
@@ -217,10 +216,10 @@ export default function Workbench({ children, links, samples, dock }: IntakeCont
     <PrivacyModal privacy={privacy} wipe={() => reset(true)}/>
     <main inert={!ready}>
       <div className="sessionTools">
-        {!reviewing && <div><h2>Turn messy client messages into verified scope.</h2>
-          <p>Check the scope and see what to ask next.</p></div>}
-        <button className="quiet" disabled={isAnalyzing || (!rawText && !analysisResult)} onClick={save}><Download size={15}/>Save session</button>
-        <button className="quiet" disabled={isAnalyzing} onClick={() => openFile.current?.click()}><FolderOpen size={15}/>Open saved session</button>
+        {!reviewing && <div><h2>What did the client <span>ask for?</span></h2>
+          <p>Turn a messy message into a brief, a checklist and questions for your client.</p></div>}
+        <button className="quiet" disabled={isAnalyzing || (!rawText && !analysisResult)} onClick={save}>{dock.save}Save session</button>
+        <button className="quiet" disabled={isAnalyzing} onClick={() => openFile.current?.click()}>{dock.open}Open saved session</button>
         <input ref={openFile} hidden type="file" accept=".json" aria-label="Open session JSON" onChange={e => {
           const file = e.target.files?.[0];
           e.target.value = "";

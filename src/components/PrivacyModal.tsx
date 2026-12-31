@@ -22,7 +22,7 @@ export function usePrivacy() {
 }
 
 export function PrivacyNotice() {
-  return <p className="privacyDetail">BriefReady doesn’t save requests on its servers or log client text. AI extraction sends your message to Google Gemini. Local fallback runs without AI, sometimes after a failed Gemini request. Drafts stay in this tab’s sessionStorage until cleared or closed.</p>;
+  return <p className="privacyDetail">Files stay on your device. AI sends text to Google Gemini and may fall back to local rules after a failed request. Drafts stay in this tab until cleared or closed.</p>;
 }
 
 export function LocalToggle({ active, toggle, disabled }: { active: boolean; toggle: (v: boolean) => void; disabled?: boolean }) {

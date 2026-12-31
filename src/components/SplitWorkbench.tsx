@@ -61,7 +61,6 @@ export default function SplitWorkbench({ contacts, localOnly, result, change, ed
       target?.focus({ preventScroll: true });
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
       target?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center" });
-      if (!reduced) target?.animate([{ boxShadow: "0 0 0 4px var(--confirmed)" }, { boxShadow: "0 0 0 0 transparent" }], 1500);
     });
   }
 

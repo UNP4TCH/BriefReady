@@ -7,14 +7,14 @@ export default function ProjectSelector({ value, change, resolved, disabled }: {
 }) {
   return <fieldset className="profile" disabled={disabled}>
     <legend>Project type
-      {value === "auto" && <span>{resolved ? names[resolved] : "Auto picks the checklist from the request"}</span>}
+      {value === "auto" && resolved && <span>{names[resolved]}</span>}
     </legend>
     <div className="segments">
       {(Object.keys(names) as ProjectType[]).map(key => (
         <label key={key}>
           <input className="sr-only" type="radio" name="projectType" value={key}
             checked={value === key} onChange={() => change(key)}/>
-          {names[key]}
+          {names[key]}{key === "auto" && !resolved && <small>Detect from message</small>}
         </label>
       ))}
     </div>

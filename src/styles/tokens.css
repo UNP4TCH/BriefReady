@@ -1,29 +1,58 @@
-@layer base {
+@layer components {
   :root {
-    --paper: #f7f8fa;
+    color-scheme: light;
+    --canvas: #f8f8f7;
+    --paper: #fff;
     --sheet: #fff;
-    --tint: #f2f4f7;
-    --inset: #f8fafc;
-    --ink: #0f172a;
-    --action: #111318;
-    --muted: #475467;
-    --slate: #475467;
-    --edge: #cbd5e1;
-    --rule: 1px solid #e4e7ec;
-    --good: #0f6b5d;
-    --teal: #a7dfd4;
-    --confirmed: #ecfdf7;
-    --warn: #92400e;
-    --amber: #fcd38d;
-    --unclear: #fffbeb;
-    --bad: #b42318;
-    --red: #fecdca;
-    --excluded: #fef3f2;
-    --veil: rgb(15 23 42 / 40%);
-    --shadow: 0 1px 2px #0f172a0a, 0 8px 24px -12px #0f172a14;
-    --body: var(--font-inter), sans-serif;
-    --display: var(--font-manrope), sans-serif;
+    --ink: #17191e;
+    --muted: #535b68;
+    --slate: var(--muted);
+    --blue: #344b86;
+    --navy: #17191f;
+    --lime: #edf2ff;
+    --tint: #eceff4;
+    --inset: #f6f7fa;
+    --line: #e2e5ea;
+    --rule: 1px solid var(--line);
+    --edge: #b5bdc9;
+    --good: #006556;
+    --confirmed: #dbf7ee;
+    --teal: #72c9b9;
+    --warn: #854300;
+    --unclear: #fff1cb;
+    --amber: #ecbd59;
+    --bad: #a52336;
+    --excluded: #ffe4e8;
+    --red: #ef95a5;
+    --shadow: 0 1px 2px #10151d08, 0 10px 26px -16px #10151d29;
+    --body: var(--font-figtree), sans-serif;
+    --display: var(--body);
     --precision: var(--font-plex), monospace;
     --pad: 22px;
   }
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --canvas: #0b0c0e;
+    --paper: #13151a;
+    --sheet: #1a1d24;
+    --ink: #f3f4f8;
+    --muted: #b5bdcc;
+    --blue: #b1c8ff;
+    --navy: #20232c;
+    --tint: #272c36;
+    --inset: #191c23;
+    --line: #30343d;
+    --edge: #596274;
+    --good: #74ecce;
+    --confirmed: #10372f;
+    --teal: #277d70;
+    --warn: #ffcf73;
+    --unclear: #422f13;
+    --amber: #92672b;
+    --bad: #ff98ab;
+    --excluded: #441d29;
+    --red: #993b53;
+    --shadow: 0 4px 22px #0003;
+  }
+  :root { --veil: #080b13aa; }
 }

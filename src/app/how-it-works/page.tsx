@@ -6,6 +6,9 @@ const title = "How It Works — BriefReady";
 const description = "Follow a request from local file intake and privacy settings to a quote-linked brief and client replies.";
 export const metadata: Metadata = { title: { absolute: title }, description, alternates: { canonical: "/how-it-works" },
   openGraph: { title, description, url: "/how-it-works", type: "website" }, twitter: { card: "summary", title, description } };
+import { FileInput, LockKeyhole, ScanText, MessagesSquare } from "lucide-react";
+
+const symbols = [FileInput, LockKeyhole, ScanText, MessagesSquare];
 const steps = [
   ["Bring the request", "Paste a client message or read a WhatsApp .txt export, an .eml email, a screenshot or a voice note locally. Check the text for transcription errors."],
   ["Choose what leaves your device", "The local scan flags contact details. Mask them as EMAIL_1 and PHONE_1 before Gemini extraction, or select Local Only Mode to keep analysis in the browser."],
@@ -15,12 +18,15 @@ const steps = [
 
 export default function Guide() {
   return <InfoShell><h1>How it works</h1>
-    {steps.map(([heading, body], i) => (
+    {steps.map(([heading, body], i) => {
+      const Symbol = symbols[i];
+      return (
       <section className="paper guideStep" key={heading}>
-        <span className="index">0{i + 1}</span><div><h2>{heading}</h2>
+        <span className="index"><Symbol size={26}/></span><div><h2>{heading}</h2>
         <p>{body}</p></div>
       </section>
-    ))}
+      );
+    })}
     <section className="privacyGuide"><h2>What stays on your device?</h2>
       <p>Files are read locally. Drafts stay in this tab until you clear them or close it. Local Only Mode also keeps the analysis on your device.</p>
       <p>With AI enabled, Google Gemini receives the text for extraction. A local fallback can run after a failed request.</p>

@@ -1,4 +1,9 @@
 @layer components {
+  .reviewing .profile { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .reviewing legend { float: left; font-size: 16px; }
+  .reviewing .segments { display: flex; flex-wrap: wrap; margin: 0; }
+  .reviewing .segments label { background: var(--navy); color: white; padding: 6px 10px; }
+  .reviewing .segments label:has(:checked) { background: var(--navy); }
   .readiness { padding: var(--pad); margin-block: 16px; font-size: 14px; }
   .readiness > div { margin-right: auto; }
   .readiness strong { display: block; font: 700 19px var(--display); margin-bottom: 4px; }
@@ -6,11 +11,14 @@
   .readiness .notice { max-width: 48ch; }
   .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: start; }
   .switcher { display: none; }
-  .source { position: sticky; top: 78px; }
+  .source { position: sticky; top: 18px; box-shadow: 0 5px 0 -1px var(--edge), var(--shadow); }
+  .review { background: var(--paper); }
+  .switcher { color: white; }
+  .review .filters button[aria-pressed=true] { background: var(--navy); color: white; }
   .sourceTitle { padding: 12px var(--pad); border-bottom: var(--rule); }
   .sourceTitle h2 { font-size: 18px; }
   .sourceTitle .filters { order: 1; width: 100%; }
-  .verbatim { white-space: pre-wrap; padding: var(--pad); line-height: 1.6; font-size: 16px; max-height: calc(100svh - 230px); overflow: auto; }
+  .verbatim { white-space: pre-wrap; padding: var(--pad); font: 450 17px/30px var(--body); background: repeating-linear-gradient(transparent 0 29px, var(--line) 29px 30px) local; background-origin: content-box; max-height: calc(100svh - 230px); overflow: auto; }
   .chatMeta { display: block; color: var(--muted); font-size: 13px; margin-top: 12px; }
   mark { border-bottom: 2px solid; color: inherit; border-radius: 5px; padding: 2px 3px; box-decoration-break: clone; }
   mark.confirmed { border-color: var(--teal); }
@@ -20,12 +28,12 @@
   sup::after { content: attr(data-index); }
   sup { position: static; padding-inline: 2px; vertical-align: super; font-size: 11px; line-height: 0; }
   [role=tablist], .sourceTitle .filters, .switcher {
-    background: var(--tint); border-radius: 12px; padding: 4px; gap: 4px;
+    background: var(--navy); color: white; border-radius: 7px; padding: 5px; gap: 4px;
   }
-  [role=tablist] { display: flex; margin: 12px; }
+  [role=tablist] { display: flex; border-radius: 9px 9px 0 0; padding: 10px; }
   [role=tab], .sourceTitle .filters button { flex: auto; padding: 6px; }
   [role=tab][aria-selected=true], .sourceTitle [aria-pressed=true], .switcher [aria-pressed=true] {
-    background: white; color: var(--ink); box-shadow: 0 1px 4px #0f172a1a;
+    background: var(--lime); color: var(--navy);
   }
   [role=tabpanel] { padding: 0 var(--pad) var(--pad); }
   .filters { padding-block: 12px; gap: 4px; }
@@ -34,7 +42,7 @@
   .meter i { height: 6px; border-radius: 6px; flex: 1; background: #d0d5dd; }
   .meter .confirmed { background: var(--good); }
   .meter .unclear { background: #eca638; }
-  .index { padding: 5px 8px; color: var(--good); background: var(--confirmed); border-radius: 8px; align-self: start; }
+  .index { padding: 5px 8px; color: var(--blue); background: var(--tint); border-radius: 4px; align-self: start; }
   .slot > summary h3 { flex: 1; }
   details.slot { padding-block: 4px; }
   .slot[open] { padding-bottom: 16px; }
@@ -63,8 +71,8 @@
   .quote svg, .priority, .history summary, .reply summary { color: var(--good); }
   .finding { margin-top: 12px; }
   .finding.selected .quote { border-color: var(--good); background: var(--confirmed); }
-  .proof summary { display: list-item; color: var(--good); }
-  .proof[open] { padding: 0 12px 12px; background: var(--paper); }
+  .proof summary { display: list-item; color: var(--blue); }
+  .proof[open] { padding: 0 12px 12px; background: var(--inset); border-left: 3px solid var(--blue); }
   .proof summary { padding-block: 8px; }
   .proof blockquote { white-space: pre-wrap; }
   .proof p, .proof .edited { font-family: var(--precision); }
@@ -101,6 +109,7 @@
     .showSource .review, .showReview .source { display: none; }
     .switcher { display: flex; margin-bottom: 12px; }
     .switcher button { flex: 1; }
+    .reviewing .segments { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding: 4px; }
   }
   @media (max-width: 650px) {
     [role=tablist] { padding-inline: 8px; justify-content: space-around; gap: 4px; }
