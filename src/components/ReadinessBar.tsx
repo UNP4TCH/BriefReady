@@ -9,6 +9,7 @@ export default function ReadinessBar({ result: r, risks, open }: { risks: () => 
     <div><strong>{r.confirmedSlotCount} of 7 scoping slots confirmed</strong>
       <span className={ready ? "good" : "warning"}><Icon aria-hidden="true" size={16}/>{r.readinessMessage}</span></div>
     {r.engineMode === "ai" ? <span className="badge confirmed"><ShieldCheck aria-hidden="true" size={16}/>Verified AI + EvidenceGuard</span>
+      : r.fallbackReason === "LOCAL_ONLY" ? <span className="badge confirmed"><ShieldCheck aria-hidden="true" size={16}/>Analyzed on device</span>
       : <span className="notice"><AlertTriangle aria-hidden="true" size={17}/>Fallback Mode · Local Rule Scanner is active because AI extraction was unavailable.</span>}
     {r.scopeRisks.length > 0 && <button className="badge unclear" onClick={risks}>
       <AlertTriangle aria-hidden="true" size={16}/>ScopeSense · {r.scopeRisks.length} flagged</button>}

@@ -154,3 +154,39 @@ summary { cursor:pointer; font-weight:600; padding:8px 0; }
 .reply textarea { border:1px solid #898982; border-radius:9px; min-height:95px; height:125px; margin-top:8px; }
 .reply label { display:block; margin:10px 0; }
 .reply button { margin:4px 5px 4px 0; }
+
+.workspace { overflow-wrap:anywhere; }
+.workspace nav,.sessionTools,.local { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; }
+.workspace nav, .local, .hub { font-size:13px; }
+.workspace nav a,.workspace nav button,footer button,.privacyModal a { text-decoration:underline; text-underline-offset:3px; color:#275f59; }
+.workspace nav { width:100%; }
+.sessionTools { margin-bottom:14px; gap:8px; }
+.local { gap:7px; font-weight:600; }
+input[type=checkbox] { accent-color:var(--accent-teal); }
+.hub { border:1px dashed #898982; border-radius:12px; padding:14px; margin-bottom:18px; }
+.kinds,.comparison { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:10px 0; }
+.kinds button { display:block; text-align:left; background:#f7f6f2; padding:11px; border-radius:8px; }
+.kinds button[aria-pressed=true],.kinds button:hover { background:#edf5f2; }
+.kinds span { display:block; color:#565953; font-size:12px; margin-top:5px; }
+.hub .quiet { margin:5px 6px 5px 0; }
+.hub select,.hub progress { max-width:100%; margin:5px; }
+.hub ol { list-style:decimal; margin:6px 22px; }
+.answers { margin:30px auto; max-width:900px; }
+.answers > p { letter-spacing:.12em; font-size:11px; font-weight:700; }
+.answers h2 { margin:6px 0 16px; }
+.answers details { padding:5px 0; border-top:1px solid var(--border-stone); }
+.answers details p,.info p,.privacyModal p { color:#565953; line-height:1.75; margin:7px 0 12px; }
+.privacyModal { width:min(92%,570px); max-height:88svh; overflow:auto; padding:24px; margin:auto; color:var(--text-primary); }
+.privacyModal::backdrop { background:rgb(23 23 23 / 38%); }
+.privacyModal h3,.info h3 { display:block; color:#275f59; font-weight:700; margin-top:16px; }
+.info .brand { font:bold 24px var(--font-manrope),sans-serif; }
+.info section { margin:20px 0; padding:clamp(18px,4vw,30px); }
+.info a.primary,.info .quiet { display:inline-block; }
+.info h2 { display:block; }
+.comparison { grid-template-columns:1fr 1fr; gap:22px; }
+@media(max-width:800px) {
+  .kinds { grid-template-columns:1fr 1fr; }
+  .comparison { grid-template-columns:1fr; gap:4px; }
+  .workspace nav { gap:10px; }
+  .workspace .sessionTools button { font-size:12px; }
+}

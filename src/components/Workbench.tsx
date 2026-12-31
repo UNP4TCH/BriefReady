@@ -7,7 +7,9 @@ import { Limited, requestAnalysis } from "./requestAnalysis";
 import { maskPII, restorePII } from "@/lib/piiDetector";
 import type { DraftResult } from "@/lib/workbench";
 import type { ProjectType } from "@/types/brief";
-import Header from "./Header";
+import Header, { Footer } from "./Header";
+import PrivacyModal, { LocalToggle, usePrivacy } from "./PrivacyModal";
+import type { SavedSession } from "@/lib/sessionFile";
 import InputWorkspace from "./InputWorkspace";
 import type { Tab } from "./SplitWorkbench";
 
@@ -15,7 +17,7 @@ const sessionKey = "briefready.session.v1";
 const loadReview = () => import("./review");
 const SplitWorkbench = lazy(loadReview);
 
-export default function Workbench() {
+export default function Workbench({ children, links }: { links: React.ReactNode; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -27,7 +29,20 @@ export default function Workbench() {
   const [mask, toggleMask] = useState(true);
   const [tokens, remember] = useState(new Map<string,string>());
   const [autorun, schedule] = useState(false);
-  const localOnly = false;
+  const current = useRef<AbortController | null>(null);
+  const privacy = usePrivacy();
+  const { localOnly } = privacy;
+  useEffect(() => {
+    if (localOnly) {
+      current.current?.abort();
+      // Load the browser engine when the user opts in, before they start an analysis.
+      void loadReview().catch(() => notify({ text: "Local analysis could not load. Check your connection." }));
+    }
+  }, [localOnly]);
+  const [generation, renew] = useState(0);
+  const [fileError, fileProblem] = useState("");
+  const openFile = useRef<HTMLInputElement>(null);
+  const fileJob = useRef(0);
   const update = (next: DraftResult) => {
     setResult(next); setRawText(next.rawText); choose(next.meta.selectedProjectType);
   };
@@ -37,7 +52,6 @@ export default function Workbench() {
   const [loadingStage, stage] = useState(0);
   const [error, setError] = useState("");
   const [limited, setLimited] = useState(false);
-  const current = useRef<AbortController | null>(null);
 
   useEffect(() => {
     // Hydrate before enabling writes, so an empty first render cannot erase a draft.
@@ -105,7 +119,7 @@ export default function Workbench() {
 
   function returnToReview() {
     cancelAnalysis();
-    if (analysisResult) setRawText(analysisResult.rawText);
+    if (analysisResult) update(analysisResult);
     setEditing(false);
     requestAnimationFrame(() => document.getElementById(activeTab)?.focus());
   }
@@ -120,6 +134,9 @@ export default function Workbench() {
     cancelAnalysis();
     setEditing(!clear);
     if (clear) {
+      fileJob.current++;
+      try { sessionStorage.removeItem(sessionKey); } catch { /* Browser storage is disabled. */ }
+      renew(n => n + 1); schedule(false); fileProblem("");
       choose("auto"); remember(new Map()); toggleMask(true);
       setRawText(""); setResult(null); setDraft(""); setTab("audit"); highlight("");
       notify({ text: "Session cleared" });
@@ -156,20 +173,70 @@ export default function Workbench() {
     }
   }
 
+  function snapshot(): SavedSession {
+    return { project, rawText, editing, analysisResult, activeTab, activeHighlightId, draft };
+  }
+
+  async function save() {
+    fileProblem("");
+    const id = ++fileJob.current;
+    try {
+      const { serializeSession } = await loadReview();
+      const content = await serializeSession(snapshot());
+      if (id !== fileJob.current) return;
+      const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "briefready-session-" + new Date().toISOString().slice(0,10) + ".json";
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch { fileProblem("Could not save this session. Copy your work before leaving."); }
+  }
+  async function open(file: File) {
+    const id = ++fileJob.current;
+    fileProblem("");
+    try {
+      if (!file.name.toLowerCase().endsWith(".json") || file.size > 5000000) throw new Error();
+      const { parseSessionFile } = await loadReview();
+      const saved = await parseSessionFile(await file.text());
+      if (id !== fileJob.current) return;
+      cancelAnalysis(); renew(n => n + 1); remember(new Map()); toggleMask(true);
+      choose(saved.project); setEditing(saved.editing); setRawText(saved.rawText); setResult(saved.analysisResult);
+      setTab(saved.activeTab); highlight(saved.activeHighlightId); setDraft(saved.draft);
+      notify({ text: "Saved session opened" });
+    } catch {
+      if (id === fileJob.current) fileProblem("Invalid or changed session file. Choose an original BriefReady JSON download.");
+    }
+  }
+
   const reviewing = analysisResult && !editing;
   return <div className={reviewing ? "workspace reviewing" : "workspace"}>
-    <Header dirty={!!rawText || !!analysisResult} clear={() => reset(true)}/>
-    <main inert={!ready}><Suspense fallback={<p role="status">Loading review…</p>}>{reviewing
+    <Header links={links} privacy={privacy.open} dirty={!!rawText || !!analysisResult} clear={() => reset(true)}/>
+    <PrivacyModal privacy={privacy} wipe={() => reset(true)}/>
+    <main inert={!ready}>
+      <div className="sessionTools">
+        <button className="quiet" disabled={isAnalyzing || (!rawText && !analysisResult)} onClick={save}>Save session</button>
+        <button className="quiet" disabled={isAnalyzing} onClick={() => openFile.current?.click()}>Open saved session</button>
+        <input ref={openFile} hidden type="file" accept=".json" aria-label="Open session JSON" onChange={e => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void open(file);
+        }}/>
+        {reviewing && <LocalToggle active={localOnly} toggle={privacy.toggle}/>}
+        {localOnly && <span className="edited">Local Only Mode · Zero data sent</span>}
+      </div>
+      {fileError && <p role="alert">{fileError}</p>}
+      <Suspense key={generation} fallback={<p role="status">Loading review…</p>}>{reviewing
       ? <SplitWorkbench result={analysisResult} change={update} localOnly={localOnly} tab={activeTab} setTab={setTab}
           active={activeHighlightId} highlight={highlight} edit={() => reset(false)}
           draft={draft} setDraft={setDraft} copy={copy}/>
-      : <InputWorkspace project={project} choose={choose} mask={mask} toggleMask={toggleMask}
+      : <InputWorkspace localOnly={localOnly} onLocal={privacy.toggle} project={project} choose={choose} mask={mask} toggleMask={toggleMask}
           restored={tokens.size && analysisResult?.rawText === rawText ? restorePII(rawText, tokens) : undefined}
           returnToReview={editing && analysisResult ? returnToReview : undefined} text={rawText} change={text => { setRawText(text); setError(""); }}
           loading={isAnalyzing} stage={loadingStage} error={error} analyze={analyze}
           local={limited ? () => analyze(true) : undefined}/>}
-    </Suspense></main>
-    <footer>CODE VERSE <span>Drafts stay in this tab until cleared or closed.</span></footer>
+    </Suspense>{children}</main>
+    <Footer privacy={privacy.open}/>
     <Toast message={message} dismiss={dismiss}/>
   </div>;
 }

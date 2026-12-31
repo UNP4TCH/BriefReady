@@ -1,0 +1,23 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import InfoShell from "@/components/InfoShell";
+
+const title = "How It Works — BriefReady";
+const description = "Follow a request from local file intake and privacy settings to a quote-linked brief and client replies.";
+export const metadata: Metadata = { title: { absolute: title }, description, alternates: { canonical: "/how-it-works" },
+  openGraph: { title, description, url: "/how-it-works", type: "website" }, twitter: { card: "summary", title, description } };
+const steps = [
+  ["Bring the request", "Paste a client message or read a WhatsApp .txt export, an .eml email, a screenshot or a voice note locally. Check the text for transcription errors."],
+  ["Choose what leaves your device", "The local scan flags contact details. Mask them as EMAIL_1 and PHONE_1 before Gemini extraction, or select Local Only Mode to keep analysis in the browser."],
+  ["Check the evidence", "EvidenceGuard checks each quote, its context and its relevance to seven scoping decisions. ScopeSense points out contradictory requests and trade-offs. Select a quote to inspect its source."],
+  ["Ask, edit and reconcile", "Edit the brief and confirmed-only checklist. Copy your questions for WhatsApp or email. When the client replies, use ReplyLoop to compare changes and decide which conflicting details to keep."],
+];
+
+export default function Guide() {
+  return <InfoShell><h1>How it works</h1>
+    {steps.map(([heading,body],i) => <section className="paper" key={heading}>
+      <h2>0{i+1} · {heading}</h2><p>{body}</p>
+    </section>)}
+    <Link prefetch={false} className="primary" href="/">Open Workbench</Link>
+  </InfoShell>;
+}

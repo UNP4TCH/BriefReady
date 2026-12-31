@@ -1,3 +1,5 @@
+import NavLinks from "@/components/NavLinks";
+import QuickAnswers from "@/components/QuickAnswers";
 import Workbench from "@/components/Workbench";
 
 const softwareApplication = {
@@ -18,7 +20,7 @@ export default function Home() {
   return (
     <>
       <script type="application/ld+json">{JSON.stringify(softwareApplication)}</script>
-      <Workbench />
+      <Workbench links={<NavLinks/>}><QuickAnswers/></Workbench>
     </>
   );
 }

@@ -1,3 +1,5 @@
+import LocalIntakeHub from "./LocalIntakeHub";
+import { LocalToggle } from "./PrivacyModal";
 import type { ProjectType } from "@/types/brief";
 import ProjectSelector from "./ProjectSelector";
 import { useState } from "react";
@@ -8,11 +10,12 @@ import { detectPII, redactPII } from "@/lib/piiDetector";
 const icons = [AlignLeft, FlaskConical, BriefcaseBusiness, MessagesSquare];
 export const stages = ["Scanning signals", "Extracting quotes", "Verifying evidence", "Building brief"];
 
-type Props = { project: ProjectType; choose: (p: ProjectType) => void; restored?: string;
+type Props = { localOnly: boolean; onLocal: (v: boolean) => void; project: ProjectType; choose: (p: ProjectType) => void; restored?: string;
   mask: boolean; toggleMask: (value: boolean) => void; text: string; change: (value: string) => void; analyze: () => void;
   loading: boolean; stage: number; error: string; local?: () => void; returnToReview?: () => void };
 
-export default function InputWorkspace({ project, choose, restored, mask, toggleMask, text, change, analyze, loading, stage, error, local, returnToReview }: Props) {
+export default function InputWorkspace({ localOnly, onLocal, project, choose, restored, mask, toggleMask, text, change, analyze, loading, stage, error, local, returnToReview }: Props) {
+  const [intakeBusy, lock] = useState(false);
   const [tooLong, warn] = useState(false);
   const [original, remember] = useState<string | null>(null);
   const [redactionError, report] = useState(false);
@@ -32,7 +35,7 @@ export default function InputWorkspace({ project, choose, restored, mask, toggle
     remember(text);
     change(redacted);
   }
-  const invalid = text.trim().length < 5 || text.length > 8000;
+  const invalid = intakeBusy || text.trim().length < 5 || text.length > 8000;
   return <section aria-label="Request workspace"><form className="paper intake" onSubmit={e => { e.preventDefault(); if (!invalid && !loading) analyze(); }}>
     <h2><label htmlFor="request"><FileText aria-hidden="true" size={21}/>Client request</label></h2>
     <ProjectSelector value={project} change={choose} disabled={loading}/>
@@ -42,7 +45,7 @@ export default function InputWorkspace({ project, choose, restored, mask, toggle
     {restored && restored !== text && <button type="button" className="quiet" onClick={() => replace(restored)}>Restore masked contacts</button>}
     <div className="writing">
       <textarea id="request" placeholder="Paste a WhatsApp message, email, or project request here…"
-        aria-describedby="count" value={text} disabled={loading} maxLength={8000}
+        aria-describedby="count" value={text} disabled={loading || intakeBusy} maxLength={8000}
         onKeyDown={e => {
           if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
             e.preventDefault();
@@ -64,16 +67,17 @@ export default function InputWorkspace({ project, choose, restored, mask, toggle
       </div>
     </div>
     {(pii.hasEmail || pii.hasPhone) && <div className="notice" role="status">
-      <ShieldAlert size={18}/>Contact details detected. Redact before sending to Google Gemini. Local fallback may follow a failed request. BriefReady doesn’t store or log client text on its servers. Drafts use this tab’s sessionStorage.
+      <ShieldAlert size={18}/>Contact details detected. {localOnly ? "Analysis stays on this device." : "Redact before sending to Google Gemini. Fallback may follow a failed request."} BriefReady doesn’t store or log client text on its servers. Drafts use this tab’s sessionStorage.
       <label><input type="checkbox" checked={mask} disabled={loading} onChange={e => toggleMask(e.target.checked)}/> Mask before sending (recommended)</label>
       <button type="button" disabled={loading} onClick={redact}>Permanently Redact</button>
     </div>}
     {redactionError && <p role="alert">Redaction would exceed 8,000 characters. Your message is unchanged. Shorten it or redact manually.</p>}
     {original !== null && <button type="button" disabled={loading} className="quiet mb-3" onClick={() => replace(original)}>Undo Redact</button>}
+    <LocalIntakeHub change={replace} disabled={loading} lock={lock}/>
     <div className="samples"><span>Try a sample</span>
       {samplePresets.map((p, i) => {
         const Icon = icons[i % icons.length];
-        return <button type="button" key={p.id} disabled={loading} aria-pressed={text === p.text}
+        return <button type="button" key={p.id} disabled={loading || intakeBusy} aria-pressed={text === p.text}
           onClick={() => replace(p.text)}><Icon size={15}/>{p.label}<span className="good">{p.badge}</span></button>;
       })}
     </div>
@@ -82,6 +86,7 @@ export default function InputWorkspace({ project, choose, restored, mask, toggle
     <div className="actions">
       {returnToReview ? <button className="quiet" type="button" onClick={returnToReview}>Return to Review</button>
         : <span><ScanText size={18}/>Review findings alongside the original message.</span>}
+      <LocalToggle active={localOnly} toggle={onLocal} disabled={loading}/>
       <div className="sr-only" role="status" aria-live="polite">{loading ? stages[stage] : ""}</div>
       <button className="primary" disabled={invalid || loading}>
         {loading ? <><LoaderCircle className="animate-spin" size={18}/>{stages[stage]}</> : <>Analyze Request<ArrowRight size={18}/></>}

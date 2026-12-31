@@ -39,3 +39,5 @@ Thumbs.db
 !/specs/vague-lexicon.json
 
 /briefready_phase6_autonomous_pack*/
+
+/public/engines/

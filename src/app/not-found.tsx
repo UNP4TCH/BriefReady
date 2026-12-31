@@ -1,0 +1,22 @@
+import Link from "next/link";
+
+// Keep recovery links usable even when the client router fails to load.
+// The root error boundary is included on every route.
+const destinations = [
+  { href: "/", label: "Open Workbench", style: "primary" },
+  { href: "/evidence", label: "Evidence", style: "quiet" },
+];
+
+export default function NotFound() {
+  return <div className="workspace info">
+    <header className="mast"><span className="brand">BriefReady</span></header>
+    <main>
+      <h1>404 — Page not found</h1>
+      <p>We couldn’t find that page. Your workbench draft stays in this tab.</p>
+      <div className="filters">
+        {destinations.map(link => <Link prefetch={false} href={link.href} key={link.href} className={link.style}>{link.label}</Link>)}
+      </div>
+    </main>
+    <footer>CODE VERSE <span>Drafts stay in this tab until cleared or closed.</span></footer>
+  </div>;
+}

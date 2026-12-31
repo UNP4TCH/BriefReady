@@ -153,20 +153,23 @@ export function restoreReview(saved: DraftResult): DraftResult {
   });
   const history = saved.reconciliation;
   if (history) {
-    restoreReview(history.before);
+    const before = restoreReview(history.before);
     if (!saved.rawText.startsWith(history.before.rawText + separator) ||
         starts.at(-1) !== history.before.rawText.length + separator.length ||
         history.summary.conflicts.some(({ candidate: c, replyQuote, originalIds }) =>
+          c.claim !== replyQuote || c.offset.end <= c.offset.start || !["confirmed","excluded"].includes(c.classification) ||
           c.offset.start < starts.at(-1)! || c.offset.end > saved.rawText.length ||
           c.verbatimQuote !== replyQuote || saved.rawText.slice(c.offset.start,c.offset.end) !== replyQuote ||
           originalIds.some(id => !verified.some(i => i.id === id)))) throw new Error("Invalid reconciliation");
+    saved = { ...saved, reconciliation: { ...history, before } };
   }
   if (invalidSegment || saved.slots.some((slot, index) => slot.slot !== SEVEN_SLOTS[index] ||
     saved.briefFields[index].slot !== slot.slot ||
     slot.items.some(i => i.slot !== slot.slot || i.classification === "excluded")) ||
     saved.exclusions.some(i => i.classification !== "excluded") ||
     new Set(verified.map(i => i.id)).size !== verified.length ||
-    verified.some(({ offset, verbatimQuote, classification }) =>
+    verified.some(({ offset, verbatimQuote, classification, claim }) =>
+      claim !== verbatimQuote || starts.some(pos => offset.start < pos && offset.end > pos - separator.length) ||
       offset.start >= offset.end || offset.end > saved.rawText.length ||
       saved.rawText.slice(offset.start, offset.end) !== verbatimQuote ||
       (classification === "confirmed" && isNegatedQuote(evidenceSegment(saved, offset.start), verbatimQuote)))) {
@@ -179,7 +182,7 @@ export function restoreReview(saved: DraftResult): DraftResult {
   }
   const allowed = new Set(rebuilt.deliverablesChecklist.map(t => t.linkedItemId));
   return {
-    ...rebuilt, reconciliation: history, projectTitle: saved.projectTitle, pausedTasks: saved.pausedTasks,
+    ...rebuilt, reconciliation: saved.reconciliation, projectTitle: saved.projectTitle, pausedTasks: saved.pausedTasks,
     briefFields: rebuilt.briefFields.map((f, i) => saved.briefFields[i].manuallyEdited ? saved.briefFields[i] : f),
     deliverablesChecklist: saved.deliverablesChecklist.filter(t => t.manuallyAdded || allowed.has(t.linkedItemId)),
     questions: reconcileQuestions(saved.questions, rebuilt.questions),
