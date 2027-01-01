@@ -5,21 +5,22 @@
   .reviewing .segments label { background: var(--navy); color: var(--white); padding: 4px 8px; }
   .reviewing .segments label:has(:checked) { background: var(--panel-active); }
   .readiness { padding: var(--pad); margin-block: 16px; font-size: 14px; }
-  .readiness > div > span { font-weight: 700; font-size: 16px; }
-  .readiness .warning { color: var(--caution); }
-  .readiness .good { color: var(--success); }
+  .readiness > div > span { font-weight: 700; font-size: 16px; padding: 4px 8px; border-radius: 4px; }
+  .readiness .warning { background: var(--caution); color: var(--paper); }
+  .readiness .good { background: var(--success); color: var(--paper); }
   .readiness b { color: var(--ink); }
   .readiness:has(.warning) b { color: var(--caution); }
   .readiness:has(.good) b { color: var(--success); }
   .readiness button.badge, #drawer { font-weight: 700; border-radius: 6px; padding-inline: 12px; }
   .reviewing:has(#risks .conflict) .readiness button.unclear,
   button.badge.excluded { background: var(--danger); color: var(--paper); border-color: var(--danger); }
+  #risks:has(.conflict) > h3 { color: var(--danger); font-size: 20px; }
   .conflict strong { color: var(--danger); font-size: 17px; }
   .conflict p, .tension p { color: var(--ink); }
   .conflict .quote, .tension .quote { background: var(--paper); border: 1px solid var(--control); margin-top: 8px; }
   .readiness > div { margin-right: auto; }
   .readiness strong { display: block; font: 700 19px var(--display); margin-bottom: 4px; }
-  .readiness b { font-size: 20px; }
+  .readiness b { font-size: 24px; }
   .readiness .notice { max-width: 48ch; }
   .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: start; }
   .switcher { display: none; }

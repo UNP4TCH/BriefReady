@@ -1,6 +1,6 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: Proofreader's Desk · scope: app · copy: verbatim · v2.0.0
  * axes: graphite/Figtree/cobalt · signature: ruled input and linked citations · surface: absolute · redesign: restyle */
-/* Hallmark · pre-emit critique: P5 H4 E4 S4 R4 V4 · weakest: H, import controls competed with analysis, now neutral */
+/* Hallmark · pre-emit critique: P5 H4 E4 S4 R4 V4 · weakest: H, the contour was barely visible, now two moving washes behind opaque documents */
 /* Hallmark · dismissed 49 · verbatim fallback and evidence actions must wrap at narrow widths */
 /* Hallmark · dismissed 70 · confirmed is a classification from the evidence audit, not form submission success */
 /* Hallmark · answered F7 · shared document paper, distinct elevation for composer, inspector and readiness */
@@ -12,12 +12,19 @@
   }
   .contours {
     position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none;
+    background:
+      radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 1.2px) 0 0 / 24px 24px,
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 96px 96px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 96px 96px;
   }
-  .contours::before {
-    content: ""; position: absolute; inset: -12%;
-    background: repeating-radial-gradient(ellipse at 100% -15%, transparent 0 15px, var(--ambient) 16px, transparent 17px 23px);
-    mask-image: radial-gradient(ellipse at 80% 25%, currentColor, transparent 50%);
-    opacity: .14;
+  .contours::before, .contours::after {
+    content: ""; position: absolute; width: max(68%, 420px); height: 90%;
+    background: radial-gradient(ellipse closest-side, var(--ambient), transparent);
+    top: -38%; right: -16%;
+  }
+  .contours::after {
+    inset: auto auto -30% -20%;
+    background: radial-gradient(ellipse closest-side, var(--wash), transparent);
   }
   h1, h2, h3 {
     min-width: 0;
@@ -65,19 +72,28 @@
     h1 { font-size: 32px; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .contours::before { animation: drift 26s ease-in-out infinite alternate; }
+    .contours::before { animation: drift 18s ease-in-out -7s infinite alternate; }
+    .contours::after { animation: tide 21s ease-in-out -11s infinite alternate; }
     body, .composer, .review, .source, .answers, .info section, .samples button {
-      transition: box-shadow .18s ease-out, transform .18s ease-out;
+      transition: border-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
     }
-    [role=tabpanel], details[open] > :not(summary), dialog[open] { animation: reveal .18s ease-out; }
-    [data-source]:focus, [data-audit]:focus, #request:focus { animation: trace .24s ease-out; }
+    .readiness, .source, [role=tabpanel], details[open] > :not(summary), dialog[open] { animation: reveal .23s ease-out; }
+    [data-source]:focus, [data-audit]:focus { animation: trace .72s ease-out; }
   }
   @keyframes drift {
-    from { transform: translate3d(-2%, -3%, 0) scale(1.05); opacity: .09; }
-    to { transform: translate3d(2%, 2%, 0) scale(1.12); opacity: .18; }
+    from { transform: translate3d(0, 0, 0); opacity: .92; }
+    to { transform: translate3d(-78%, 12%, 0); opacity: .54; }
   }
-  @keyframes reveal { from { transform: translateY(3px); } }
-  @keyframes trace { from { box-shadow: inset 0 0 0 2px var(--blue); } }
+  @keyframes tide {
+    from { transform: translate3d(0, -26%, 0); opacity: .58; }
+    to { transform: translate3d(90%, 4%, 0); opacity: 1; }
+  }
+  @keyframes reveal { from { transform: translateY(7px); opacity: .62; } }
+  @keyframes trace {
+    0% { box-shadow: 0 0 0 1px var(--focus); }
+    35% { box-shadow: 0 0 0 5px var(--glow), 0 0 18px var(--focus); }
+    100% { box-shadow: 0 0 0 10px transparent; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }

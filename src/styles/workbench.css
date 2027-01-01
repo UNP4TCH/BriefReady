@@ -52,7 +52,7 @@
     min-width: 0; display: flex; flex-direction: column; position: relative;
     border-color: var(--control); box-shadow: 0 4px 0 -1px var(--line), 0 6px 0 -2px var(--edge), var(--shadow);
   }
-  .composer:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb,var(--blue) 24%, transparent), var(--shadow); }
+  .composer:focus-within { border-color: var(--focus); box-shadow: 0 0 0 4px var(--glow), 0 12px 40px -12px var(--glow), var(--shadow); }
   .composer h2 { font-size: 20px; padding: 20px 28px 12px 64px; }
   .composer h2 svg { color: var(--blue); }
   .composer > :is(.tip,.notice,button,[role=alert]) { margin: 8px 16px; }
@@ -106,9 +106,24 @@
   .local input:checked::before { transform: translateX(14px); }
   .inspector :focus-visible { outline-color: var(--focus-inverse); }
   .ts-proof .ts-button { background: var(--cta); color: var(--white); border: 1px solid var(--cta-edge); min-height: 52px; font-size: 18px; font-weight: 720; }
+  .ts-button {
+    position: relative; overflow: clip;
+    box-shadow: inset 0 1px var(--keyline), 0 6px 22px -6px var(--cta-light);
+  }
+  .ts-button::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, var(--shine), transparent 70%);
+    transform: translateX(-100%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ts-button:enabled:is(:hover, :focus-visible)::before { animation: sheen .65s ease-out; }
+    .ts-button:enabled:hover { transform: translateY(-2px); }
+    .ts-button:enabled:active { transform: scale(.984); }
+    .samples button:enabled:hover { transform: translateY(-4px); }
+  }
+  @keyframes sheen { to { transform: translateX(100%); } }
   .ts-button kbd { border: 1px solid var(--keyline); border-radius: 4px; padding: 4px 4px; font-size: 11px; }
-  .ts-button:enabled:hover { background: var(--cta-hover); color: var(--white); transform: translateY(-2px); }
-  .ts-button:enabled:active { transform: scale(.984); }
+  .ts-button:enabled:hover { background: var(--cta-hover); color: var(--white); box-shadow: inset 0 1px var(--keyline), 0 4px 24px var(--cta-light); }
   .ts-button:disabled { background: var(--cta-empty); color: var(--white); }
   .privacyDetail { grid-column: 1 / -1; margin-top: 4px; font-size: 14px; color: var(--muted); }
   .samples { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
@@ -130,7 +145,7 @@
   .samples button:nth-of-type(5) { --accent: var(--folder-ochre); }
   .samples button:nth-of-type(6) { --accent: var(--folder-rose); }
   .samples button:nth-of-type(7) { --accent: var(--folder-cyan); }
-  .samples button:enabled:hover, .samples button[aria-pressed=true] { background: var(--folder); color: var(--ink); transform: translateY(-3px); border-color: var(--edge); }
+  .samples button:enabled:hover, .samples button[aria-pressed=true] { background: var(--folder); color: var(--ink); border-color: var(--focus); box-shadow: 0 4px 16px var(--glow); }
   .samples button[aria-pressed=true] { outline: 2px solid var(--blue); outline-offset: 2px; }
   .samples svg { width: 12px; height: 12px; }
   .samples span { font-size: 12px; line-height: 12px; color: var(--muted); }
