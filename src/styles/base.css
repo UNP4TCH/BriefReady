@@ -1,11 +1,24 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Proofreader's Desk · scope: app · copy: verbatim · v2.0.0
+ * axes: graphite/Figtree/cobalt · signature: ruled input and linked citations · surface: absolute · redesign: restyle */
+/* Hallmark · pre-emit critique: P5 H4 E4 S4 R4 V4 · weakest: H, import controls competed with analysis, now neutral */
+/* Hallmark · dismissed 49 · verbatim fallback and evidence actions must wrap at narrow widths */
+/* Hallmark · dismissed 70 · confirmed is a classification from the evidence audit, not form submission success */
+/* Hallmark · answered F7 · shared document paper, distinct elevation for composer, inspector and readiness */
 @layer base {
+  html, body { overflow-x: clip; }
   html { scroll-padding-top: 96px; }
   body { background: var(--canvas);
     color: var(--ink); font: 450 16px/1.5 var(--body); min-height: 100svh; isolation: isolate;
   }
   .contours {
-    width: 100%; height: 820px; position: absolute; top: 0; z-index: -1;
-    fill: none; stroke: var(--edge); opacity: .18; pointer-events: none; }
+    position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none;
+  }
+  .contours::before {
+    content: ""; position: absolute; inset: -12%;
+    background: repeating-radial-gradient(ellipse at 100% -15%, transparent 0 15px, var(--ambient) 16px, transparent 17px 23px);
+    mask-image: radial-gradient(ellipse at 80% 25%, currentColor, transparent 50%);
+    opacity: .14;
+  }
   h1, h2, h3 {
     min-width: 0;
     font: 700 18px/1.25 var(--display);
@@ -17,7 +30,7 @@
   h2 { font-size: 22px; }
   p { text-wrap: pretty; }
   svg { flex-shrink: 0; }
-  :focus-visible { outline: 3px solid #ff982f; outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   :is(textarea, .verbatim, [role=tabpanel]):focus-visible { outline-offset: -3px; }
   :is(input, textarea, select, button, [tabindex]) { scroll-margin-block: 16px; }
   button, select, summary, input[type=checkbox], mark[role=button] { cursor: pointer; }
@@ -32,14 +45,14 @@
     font-weight: 560;
     line-height: 1.4;
   }
-  button:enabled:hover, summary:hover, a:hover { color: var(--good); background: var(--confirmed); }
+  button:enabled:hover, summary:hover, a:hover { color: var(--ink); background: var(--tint); }
   button, a, summary, .segments label {
     border-radius: 5px;
     transition: border-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
   }
   :disabled { cursor: not-allowed; color: var(--slate); }
-  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--good); vertical-align: middle; }
-  textarea, select, input:not([type]) { border: 1px solid var(--edge); padding: 8px 12px; border-radius: 9px; background: var(--sheet); }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--action); vertical-align: middle; }
+  textarea, select, input:not([type]) { border: 1px solid var(--control); padding: 8px 12px; border-radius: 9px; background: var(--sheet); }
   textarea { display: block; width: 100%; font-size: 16px; resize: vertical; }
   textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
   summary { padding-block: 12px; font-weight: 500; }
@@ -52,11 +65,16 @@
     h1 { font-size: 32px; }
   }
   @media (prefers-reduced-motion: no-preference) {
+    .contours::before { animation: drift 26s ease-in-out infinite alternate; }
     body, .composer, .review, .source, .answers, .info section, .samples button {
-      transition: background-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
+      transition: box-shadow .18s ease-out, transform .18s ease-out;
     }
     [role=tabpanel], details[open] > :not(summary), dialog[open] { animation: reveal .18s ease-out; }
     [data-source]:focus, [data-audit]:focus, #request:focus { animation: trace .24s ease-out; }
+  }
+  @keyframes drift {
+    from { transform: translate3d(-2%, -3%, 0) scale(1.05); opacity: .09; }
+    to { transform: translate3d(2%, 2%, 0) scale(1.12); opacity: .18; }
   }
   @keyframes reveal { from { transform: translateY(3px); } }
   @keyframes trace { from { box-shadow: inset 0 0 0 2px var(--blue); } }

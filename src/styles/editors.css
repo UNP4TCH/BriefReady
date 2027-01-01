@@ -2,9 +2,21 @@
   .reviewing .profile { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .reviewing legend { float: left; font-size: 16px; }
   .reviewing .segments { display: flex; flex-wrap: wrap; margin: 0; }
-  .reviewing .segments label { background: var(--navy); color: white; padding: 6px 10px; }
-  .reviewing .segments label:has(:checked) { background: var(--navy); }
+  .reviewing .segments label { background: var(--navy); color: var(--white); padding: 4px 8px; }
+  .reviewing .segments label:has(:checked) { background: var(--panel-active); }
   .readiness { padding: var(--pad); margin-block: 16px; font-size: 14px; }
+  .readiness > div > span { font-weight: 700; font-size: 16px; }
+  .readiness .warning { color: var(--caution); }
+  .readiness .good { color: var(--success); }
+  .readiness b { color: var(--ink); }
+  .readiness:has(.warning) b { color: var(--caution); }
+  .readiness:has(.good) b { color: var(--success); }
+  .readiness button.badge, #drawer { font-weight: 700; border-radius: 6px; padding-inline: 12px; }
+  .reviewing:has(#risks .conflict) .readiness button.unclear,
+  button.badge.excluded { background: var(--danger); color: var(--paper); border-color: var(--danger); }
+  .conflict strong { color: var(--danger); font-size: 17px; }
+  .conflict p, .tension p { color: var(--ink); }
+  .conflict .quote, .tension .quote { background: var(--paper); border: 1px solid var(--control); margin-top: 8px; }
   .readiness > div { margin-right: auto; }
   .readiness strong { display: block; font: 700 19px var(--display); margin-bottom: 4px; }
   .readiness b { font-size: 20px; }
@@ -13,40 +25,41 @@
   .switcher { display: none; }
   .source { position: sticky; top: 18px; box-shadow: 0 5px 0 -1px var(--edge), var(--shadow); }
   .review { background: var(--paper); }
-  .switcher { color: white; }
-  .review .filters button[aria-pressed=true] { background: var(--navy); color: white; }
+
+  .review .filters button[aria-pressed=true] { background: var(--navy); color: var(--white); }
   .sourceTitle { padding: 12px var(--pad); border-bottom: var(--rule); }
   .sourceTitle h2 { font-size: 18px; }
   .sourceTitle .filters { order: 1; width: 100%; }
   .verbatim { white-space: pre-wrap; padding: var(--pad); font: 450 17px/30px var(--body); background: repeating-linear-gradient(transparent 0 29px, var(--line) 29px 30px) local; background-origin: content-box; max-height: calc(100svh - 230px); overflow: auto; }
   .chatMeta { display: block; color: var(--muted); font-size: 13px; margin-top: 12px; }
-  mark { border-bottom: 2px solid; color: inherit; border-radius: 5px; padding: 2px 3px; box-decoration-break: clone; }
+  mark { border-bottom: 2px solid; color: inherit; border-radius: 5px; padding: 2px 4px; box-decoration-break: clone; }
   mark.confirmed { border-color: var(--teal); }
   mark.unclear { border-color: var(--amber); }
   mark.excluded { border-color: var(--red); text-decoration: line-through 1px; }
-  mark[aria-pressed=true], mark[role=button]:hover { outline: 2px solid var(--good); outline-offset: 2px; }
+  mark[aria-pressed=true] { background: var(--action); color: var(--on-action); }
+  mark[aria-pressed=true], mark[role=button]:hover { outline: 2px solid var(--focus); outline-offset: 2px; }
   sup::after { content: attr(data-index); }
   sup { position: static; padding-inline: 2px; vertical-align: super; font-size: 11px; line-height: 0; }
   [role=tablist], .sourceTitle .filters, .switcher {
-    background: var(--navy); color: white; border-radius: 7px; padding: 5px; gap: 4px;
+    background: var(--tint); color: var(--ink); border-radius: 7px; padding: 4px; gap: 4px;
   }
-  [role=tablist] { display: flex; border-radius: 9px 9px 0 0; padding: 10px; }
-  [role=tab], .sourceTitle .filters button { flex: auto; padding: 6px; }
+  [role=tablist] { display: flex; border-radius: 9px 9px 0 0; padding: 8px; }
+  [role=tab], .sourceTitle .filters button { flex: auto; padding: 4px; }
   [role=tab][aria-selected=true], .sourceTitle [aria-pressed=true], .switcher [aria-pressed=true] {
-    background: var(--lime); color: var(--navy);
+    background: var(--action); color: var(--on-action); font-weight: 680;
   }
   [role=tabpanel] { padding: 0 var(--pad) var(--pad); }
   .filters { padding-block: 12px; gap: 4px; }
   .filters button, .switcher button { padding-inline: 8px; }
   .meter { display: flex; gap: 4px; margin: 8px 0; }
-  .meter i { height: 6px; border-radius: 6px; flex: 1; background: #d0d5dd; }
+  .meter i { height: 6px; border-radius: 6px; flex: 1; background: var(--meter); }
   .meter .confirmed { background: var(--good); }
-  .meter .unclear { background: #eca638; }
-  .index { padding: 5px 8px; color: var(--blue); background: var(--tint); border-radius: 4px; align-self: start; }
+  .meter .unclear { background: var(--amber); }
+  .index { padding: 4px 8px; color: var(--blue); background: var(--tint); border-radius: 4px; align-self: start; }
   .slot > summary h3 { flex: 1; }
   details.slot { padding-block: 4px; }
   .slot[open] { padding-bottom: 16px; }
-  .reply, .question { margin-block: 14px; padding: 14px; background: var(--inset); border: var(--rule); border-radius: 12px; }
+  .reply, .question { margin-block: 12px; padding: 12px; background: var(--inset); border: var(--rule); border-radius: 12px; }
   .quote, .proof, .toast, .notice, .conflict, .tension { border-radius: 10px; }
   .quote { background: var(--inset); }
   .badge, .priority, .edited { border-radius: 16px; border: var(--rule); }
@@ -72,7 +85,7 @@
   .finding { margin-top: 12px; }
   .finding.selected .quote { border-color: var(--good); background: var(--confirmed); }
   .proof summary { display: list-item; color: var(--blue); }
-  .proof[open] { padding: 0 12px 12px; background: var(--inset); border-left: 3px solid var(--blue); }
+  .proof[open] { padding: 0 12px 12px; background: var(--inset); border: var(--rule); }
   .proof summary { padding-block: 8px; }
   .proof blockquote { white-space: pre-wrap; }
   .proof p, .proof .edited { font-family: var(--precision); }

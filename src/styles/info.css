@@ -1,52 +1,52 @@
 @layer components {
-  .answers { margin-top: 38px; padding: var(--pad); display: grid; grid-template-columns: 1fr 2fr; }
+  .answers { margin-top: 40px; padding: var(--pad); display: grid; grid-template-columns: 1fr 2fr; }
   .answers h2 { font-size: 30px; grid-row: 1 / 4; }
   .answers details { border-bottom: var(--rule); }
   .answers summary, details.slot > summary { display: flex; align-items: center; gap: 12px; list-style: none; }
-  .answers summary { padding-block: 17px; }
+  .answers summary { padding-block: 16px; }
   .answers summary::after, details.slot > summary::after {
     content: ""; margin-left: auto; width: 8px; height: 8px; flex: none;
     border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
   }
   .answers [open] summary::after, details.slot[open] > summary::after { transform: rotate(225deg); }
-  .answers p, .info p, .privacyModal p { max-width: 76ch; margin-block: 8px 16px; color: var(--muted); }
+  .answers p, .info p, .privacyModal p { max-width: 72ch; margin-block: 8px 16px; color: var(--muted); }
   .privacyModal { width: min(92%, 576px); margin: auto; padding: var(--pad); max-height: 88svh; overflow: auto; color: var(--ink); }
-  .privacyModal::backdrop { background: var(--veil); backdrop-filter: blur(4px); }
+  .privacyModal::backdrop { background: var(--veil); }
   .privacyModal h3, .info h3 { margin-block: 20px 8px; }
   .privacyModal .filters { justify-content: space-between; border-top: var(--rule); padding-top: 16px; }
   .info main { max-width: 940px; margin: 44px auto; }
   .info h1 { margin-bottom: 28px; font-size: clamp(35px,5vw,62px); font-weight: 610; letter-spacing: -.04em; }
-  .info .primary:hover { background: var(--navy); color: white; }
+  .info .primary:hover { background: var(--navy); color: var(--white); }
   .info .guideStep { border-radius: 0; margin: 0; border-bottom: var(--rule); padding-block: 28px; }
   .guideStep:first-of-type { border-radius: 10px 10px 0 0; }
-  .guideStep .index { color: var(--blue); padding: 10px; transform: rotate(-5deg); }
+  .guideStep .index { color: var(--blue); padding: 8px; transform: rotate(-5deg); }
   .info section { padding: var(--pad); margin-bottom: 16px; }
-  .info .guideStep { display: grid; grid-template-columns: auto 1fr; gap: 18px; }
+  .info .guideStep { display: grid; grid-template-columns: auto 1fr; gap: 16px; }
   .guideStep h2 { font-size: 23px; }
   .info section p:last-child, .info p:empty { margin-bottom: 0; }
-  .info .privacyGuide { border-radius: 0 0 10px 10px; background: var(--navy); color: white; }
-  .info .privacyGuide p { color: #e7edff; }
+  .info .privacyGuide { border-radius: 0 0 10px 10px; background: var(--navy); color: var(--white); }
+  .info .privacyGuide p { color: var(--panel-label); }
   .comparison > div:last-child { background: var(--confirmed); border-color: var(--teal); }
   .comparison, .metrics, .launchers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .comparison > div, .metrics > div { background: var(--inset); padding: 16px; border-radius: 12px; border: var(--rule); }
   .comparison h3 { margin-top: 0; }
-  .metrics, .launchers { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 18px; }
+  .metrics, .launchers { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 16px; }
   .metrics > div, .launchers a { display: flex; flex-direction: column; align-items: start; font-size: 14px; color: var(--muted); }
-  .metrics > div { background: var(--navy); color: white; }
+  .metrics > div { background: var(--navy); color: var(--white); }
   .metrics dd { order: -1; color: var(--lime); font: 500 28px var(--precision); margin-bottom: 8px; }
   .launchers a { padding: 16px; justify-content: start; color: var(--ink); }
   .info .missingPage { max-width: 580px; text-align: center; padding: 48px var(--pad); margin-block: 12svh; }
-  .missingPage h1 span { display: block; font: 700 100px/1 var(--display); color: var(--blue); letter-spacing: -.07em; }
+  .missingPage h1 span { display: block; font: 700 100px/1 var(--display); letter-spacing: -.07em; }
   .info .missingPage .primary, .info .primary { background: var(--ink); color: var(--canvas); }
-  .missingPage .filters { justify-content: center; gap: 10px; }
+  .missingPage .filters { justify-content: center; gap: 8px; }
   .missingPage .quiet { min-height: 46px; }
   @media (max-width: 800px) {
     .answers { display: block; }
     .info main { margin-block: 28px; }
     .comparison { grid-template-columns: 1fr; }
     .metrics, .launchers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .metrics > div, .launchers a { padding: 10px; }
-    .info .guideStep { gap: 10px; }
+    .metrics > div, .launchers a { padding: 8px; }
+    .info .guideStep { gap: 8px; }
     .info .mast:not(:has(nav)) { height: 54px; }
   }
 }

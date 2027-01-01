@@ -59,12 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html data-theme="light" lang="en" className={`${figtree.variable} ${mono.variable}`}>
       <body>
-        <svg className="contours" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-          {Array.from({ length: 22 }, (_, i) => (
-            <path key={i} d={`M${740 + i * 16} -60 C 990 210 1180 -120 1280 200 S 1510 530 1560 ${550 + i * 16}`}
-              transform={`translate(${-i * 7},${i * 9})`}/>
-          ))}
-        </svg>
+        <div className="contours" aria-hidden="true"/>
         {children}
       </body>
     </html>
