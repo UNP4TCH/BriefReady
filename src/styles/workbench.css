@@ -1160,88 +1160,112 @@
 
     main,
     footer {
-      width: calc(100% - 28px);
+      width: calc(100% - 32px);
     }
 
     .mast {
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      padding: 8px 16px;
-      gap: 4px 12px;
+      padding: 8px 16px 0;
+      gap: 8px 12px;
+    }
+
+    .mastTools {
+      margin-left: auto;
+      gap: 4px;
+    }
+
+    .mastTools > .ghost {
+      width: 36px;
+      height: 36px;
+      min-height: 36px;
+      padding: 0;
+      border-radius: var(--r-ctrl);
+    }
+
+    .mastTools > .ghost span {
+      display: none;
     }
 
     nav {
       order: 3;
       width: 100%;
-      justify-content: flex-start;
-      gap: 4px;
+      justify-content: space-between;
+      gap: 0;
       border-top: var(--rule);
-      padding-top: 4px;
+      padding-top: 2px;
     }
 
     nav a,
     nav button {
-      padding: 4px 8px;
+      padding: 8px 4px;
       font-size: 13px;
-      min-height: 28px;
-    }
-
-    .mastTools {
-      margin-left: auto;
+      min-height: 36px;
     }
 
     .intake {
-      padding-top: 12px;
-      gap: 8px;
+      padding-top: 20px;
+      gap: 16px;
+    }
+
+    .heroHead {
+      padding-bottom: 0;
     }
 
     .heroHead h2 {
-      font-size: 26px;
+      font-size: 28px;
+      line-height: 1.08;
     }
 
     .heroHead p {
-      font-size: 13.5px;
-      margin-top: 4px;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-top: 8px;
     }
 
     .uspStrip {
-      padding: 4px 12px;
-      gap: 4px 12px;
-    }
-
-    .uspQuote {
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-
-    .uspLegend {
-      font-size: 11.5px;
+      border: 0;
+      background: var(--sheet);
+      box-shadow: none;
+      padding: 12px 16px;
       gap: 8px;
     }
 
+    .uspQuote {
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .uspLegend {
+      font-size: 12px;
+      gap: 16px;
+    }
+
     #request {
-      min-height: 92px;
-      height: 92px;
-      padding: 12px 16px 4px;
+      min-height: 120px;
+      height: 120px;
+      padding: 16px 16px 8px;
       font-size: 15px;
     }
 
     .writingMeta {
-      padding: 4px 12px;
+      justify-content: flex-end;
+      padding: 4px 16px 8px;
     }
 
     .intakeHint {
-      font-size: 11.5px;
+      display: none;
     }
 
     .composerBar {
-      padding: 8px 12px;
-      gap: 8px;
+      padding: 12px;
+      gap: 12px;
     }
 
     .composerControls {
       width: 100%;
+      justify-content: space-between;
     }
 
     .barDivider {
@@ -1251,12 +1275,18 @@
     .composerSubmit {
       width: 100%;
       margin-left: 0;
+      flex-direction: column;
+      align-items: stretch;
       gap: 8px;
-      justify-content: space-between;
+    }
+
+    .analyzePrivacy {
+      justify-content: center;
     }
 
     .composerSubmit .primary {
       width: 100%;
+      min-height: 44px;
       justify-content: center;
     }
 
@@ -1273,35 +1303,64 @@
     }
 
     .composerMeta {
-      gap: 4px 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      padding-inline: 0;
+    }
+
+    .composerMetaLeft {
+      justify-content: space-between;
+      gap: 8px 12px;
+    }
+
+    .composerMetaTools {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .composerMetaTools .toolBtn {
+      width: 100%;
+      min-height: 40px;
+      border: var(--rule);
+      background: var(--paper);
+      border-radius: var(--r-ctrl);
+      justify-content: center;
     }
 
     .conflictDemo {
       flex-direction: column;
       align-items: stretch;
-      gap: 8px;
-      padding: 12px;
+      gap: 12px;
+      padding: 16px;
       margin-top: 0;
     }
 
     .conflictDemoCopy {
       flex: 0 1 auto;
       align-items: flex-start;
-      gap: 8px;
+      gap: 12px;
+    }
+
+    .demoTitleRow {
+      gap: 4px 8px;
     }
 
     .demoIcon {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
     }
 
     .conflictDemo p {
-      font-size: 12.5px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-top: 4px;
     }
 
     .demoBtn {
       width: 100%;
-      min-height: 36px;
+      min-height: 44px;
     }
 
     .skelGrid {
@@ -1314,11 +1373,23 @@
 
     .samples {
       grid-template-columns: 1fr;
-      margin-top: 24px;
+      margin-top: 32px;
+      padding-top: 24px;
+      gap: 12px;
+    }
+
+    .sampleLead {
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+
+    .samplePreview {
+      padding-left: 0;
     }
 
     .privacyDetail {
-      text-align: left;
+      text-align: center;
+      line-height: 1.5;
     }
 
     footer {

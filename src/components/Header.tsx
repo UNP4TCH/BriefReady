@@ -15,7 +15,7 @@ export default function Header({ dirty, clear, privacy, links }: { links: React.
     <Navigation links={links} privacy={privacy}/>
     <div className="mastTools">
       <span className="privacyNote"><ShieldCheckIcon size={14}/><span>No server storage</span></span>
-      {dirty && <button className="ghost" onClick={clear}><RotateCcwIcon size={14}/><span>Clear session</span></button>}
+      {dirty && <button className="ghost" aria-label="Clear session" title="Clear session" onClick={clear}><RotateCcwIcon size={14}/><span>Clear session</span></button>}
       <ThemeToggle/>
     </div>
   </header>;

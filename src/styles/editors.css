@@ -312,9 +312,11 @@
     border-bottom-width: 2px;
     border-color: var(--red);
   }
+
   mark.conflictMark {
     background: var(--excluded);
   }
+
   mark.excluded sup,
   mark.conflictMark sup,
   mark.inConflict sup {
@@ -463,16 +465,19 @@
     color: var(--muted);
     border: var(--rule);
   }
+
   .priority.p1 {
     background: var(--excluded);
     color: var(--bad);
     border: 1px solid var(--red-edge);
   }
+
   .priority.p2 {
     background: var(--unclear);
     color: var(--warn);
     border: 1px solid var(--amber-edge);
   }
+
   .priority.p3 {
     background: var(--sheet);
     color: var(--muted);
@@ -884,9 +889,18 @@
     }
   }
 
-  .desktopSessionTools { display: flex; align-items: center; margin-left: auto; }
-  .mobileSessionMenu { display: none; position: relative; }
-  .mobileSessionMenu > summary {
+  .desktopSessionTools {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .mobileSessionMenu {
+    display: none;
+    position: relative;
+  }
+
+  .mobileSessionMenu>summary {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -899,6 +913,7 @@
     border-radius: var(--r-ctrl);
     white-space: nowrap;
   }
+
   .sessionPop {
     position: absolute;
     right: 0;
@@ -910,6 +925,7 @@
     border-radius: var(--r-sub);
     box-shadow: var(--shadow-pop);
   }
+
   .sessionPop .reviewTools {
     display: flex;
     flex-direction: column;
@@ -917,67 +933,151 @@
     gap: 8px;
     margin-left: 0;
   }
+  .tabShort { display: none; }
+
+
   @media (max-width: 650px) {
+    .tabFull { display: none; }
+    .tabShort { display: inline; }
     .reviewBar {
       display: flex;
       flex-wrap: nowrap;
       align-items: center;
       justify-content: space-between;
-      padding-block: 8px;
+      padding-block: 12px 8px;
       gap: 8px;
     }
     .desktopSessionTools { display: none; }
     .mobileSessionMenu { display: block; flex: none; }
-    .readiness { padding: 12px; gap: 8px; margin-bottom: 12px; }
-    .readinessTop { gap: 4px 8px; padding-bottom: 8px; }
-    .readinessTop strong { font-size: 13px; }
+    .readiness { padding: 12px 16px; gap: 12px; margin-bottom: 12px; }
+    .readinessTop { gap: 4px 12px; padding-bottom: 8px; justify-content: space-between; }
+    .readinessTop strong { font-size: 12.5px; gap: 8px; }
     .readiness b { font-size: 18px; }
-    .meter { width: 84px; }
-    .readinessTop > span { margin-left: 0; font-size: 12px; }
-    .readinessMeta { gap: 4px 12px; }
+    .meter { width: 68px; }
+    .readinessTop > span { flex: 1 1 100%; margin-left: 0; font-size: 12px; }
+    .readinessMeta { gap: 8px 12px; }
     .readiness :is(.badge, .notice, .badge.confirmed, .badge.unclear, .badge.missing, .badge.excluded) { font-size: 12px; }
     .readinessActions { margin-left: 0; width: 100%; gap: 8px; }
-    .nextBtn { min-height: 32px; padding: 4px 8px; font-size: 12px; white-space: normal; text-align: left; }
-    .switcher { margin-bottom: 8px; }
+    .nextBtn { min-height: 36px; padding: 8px 12px; font-size: 12px; white-space: normal; text-align: left; }
+    .dangerBtn, .warnBtn { flex: 1 1 100%; justify-content: center; }
+    .switcher { margin-bottom: 12px; }
+
+    .desktopSessionTools {
+      display: none;
+    }
+
+    .mobileSessionMenu {
+      display: block;
+      flex: none;
+    }
+
+    .readiness {
+      padding: 12px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .readinessTop {
+      gap: 4px 8px;
+      padding-bottom: 8px;
+    }
+
+    .readinessTop strong {
+      font-size: 13px;
+    }
+
+    .readiness b {
+      font-size: 18px;
+    }
+
+    .meter {
+      width: 84px;
+    }
+
+    .readinessTop>span {
+      margin-left: 0;
+      font-size: 12px;
+    }
+
+    .readinessMeta {
+      gap: 4px 12px;
+    }
+
+    .readiness :is(.badge, .notice, .badge.confirmed, .badge.unclear, .badge.missing, .badge.excluded) {
+      font-size: 12px;
+    }
+
+    .readinessActions {
+      margin-left: 0;
+      width: 100%;
+      gap: 8px;
+    }
+
+    .nextBtn {
+      min-height: 32px;
+      padding: 4px 8px;
+      font-size: 12px;
+      white-space: normal;
+      text-align: left;
+    }
+
+    .switcher {
+      margin-bottom: 8px;
+    }
 
     [role=tablist] {
-      gap: 12px;
+      gap: 8px;
       padding-inline: 16px;
     }
 
     [role=tab] {
       flex: 1;
-      font-size: 12px;
-      line-height: 1.25;
-      padding: 12px 4px;
-      white-space: normal;
+      font-size: 13.5px;
+      line-height: 1.2;
+      padding: 12px 8px;
+      white-space: nowrap;
       text-align: center;
     }
 
     [role=tabpanel] {
-      padding-inline: 16px;
+      padding: 16px;
     }
 
     .review .filters {
       flex-wrap: nowrap;
       overflow-x: auto;
       scrollbar-width: none;
-      gap: 12px;
-      padding-right: 28px;
-      mask-image: linear-gradient(to right, var(--ink) 86%, transparent);
-      -webkit-mask-image: linear-gradient(to right, var(--ink) 86%, transparent);
+      gap: 16px;
+      padding: 0 28px 12px 0;
+      mask-image: linear-gradient(to right, var(--ink) 88%, transparent);
+      -webkit-mask-image: linear-gradient(to right, var(--ink) 88%, transparent);
     }
     .review .filters::-webkit-scrollbar { display: none; }
-    .review .filters button { flex: none; font-size: 12.5px; min-height: 32px; }
+    .review .filters button { flex: none; font-size: 13px; min-height: 32px; }
     .verbatim { padding: 16px; }
-    .copyBar button, .addTask button { width: 100%; }
+    .copyBar { gap: 8px; }
+    .copyBar button, .addTask button { width: 100%; min-height: 44px; }
     .replyActions { flex-direction: column; align-items: stretch; }
     .briefField .badge { margin-left: 0; }
   }
+
   @media (max-width: 520px) {
-    .sourceTitle { padding: 12px 16px; gap: 8px 12px; }
-    .sourceTitle h2 { order: 1; }
-    .sourceTitle > .ghost { order: 2; }
-    .sourceTitle .filters { order: 3; width: 100%; }
+    .sourceTitle {
+      padding: 12px 16px;
+      gap: 8px 12px;
+    }
+
+    .sourceTitle h2 {
+      order: 1;
+    }
+
+    .sourceTitle>.ghost {
+      order: 2;
+    }
+
+    .sourceTitle .filters {
+      order: 3;
+      width: 100%;
+    }
   }
 }

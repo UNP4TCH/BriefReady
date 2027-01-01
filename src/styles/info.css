@@ -96,8 +96,15 @@
   }
 
   /* Supporting Routes — premium tonal display & calm porcelain planes */
-  .info main { max-width: 1040px; margin: 48px auto 24px; }
-  .infoHead { margin-bottom: 36px; }
+  .info main {
+    max-width: 1040px;
+    margin: 48px auto 24px;
+  }
+
+  .infoHead {
+    margin-bottom: 36px;
+  }
+
   .infoHead h1 {
     font: 800 clamp(34px, 4.4vw, 48px)/1.06 var(--display);
     letter-spacing: -0.038em;
@@ -364,6 +371,21 @@
 
     .info .mast:not(:has(nav)) {
       min-height: 56px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .metrics {
+      gap: 12px;
+    }
+
+    .metrics>div {
+      padding: 16px;
+    }
+
+    .metrics dd {
+      font-size: clamp(22px, 6vw, 28px);
+      white-space: nowrap;
     }
   }
 }

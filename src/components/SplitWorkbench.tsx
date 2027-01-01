@@ -12,6 +12,7 @@ import QuestionsTab from "./QuestionsTab";
 
 const tabs = ["audit", "brief", "questions"] as const;
 const titles = ["Audit Breakdown", "Editable Brief & Checklist", "Client Questions"];
+const shortTitles = ["Audit", "Brief", "Questions"];
 export type Tab = typeof tabs[number];
 
 type Props = {
@@ -139,14 +140,14 @@ export default function SplitWorkbench({ contacts, localOnly, result, change, ed
         onRisk={() => { setOriginal(false); setTab("audit"); setFilter("All"); requestAnimationFrame(() => document.getElementById("risks")?.focus()); }}/>
       <section className="paper review" aria-label="Brief Review">
         <div role="tablist" aria-label="Review sections">{tabs.map((name, i) =>
-          <button key={name} id={name} role="tab" aria-controls="panel" aria-selected={tab === name}
+          <button key={name} id={name} role="tab" aria-label={titles[i]} aria-controls="panel" aria-selected={tab === name}
             tabIndex={tab === name ? 0 : -1} onClick={() => setTab(name)} onKeyDown={e => {
               const index = ["ArrowLeft", "ArrowRight", "Home", "End"].indexOf(e.key);
               if (index < 0) return;
               e.preventDefault();
               const next = tabs[[(i + 2) % 3, (i + 1) % 3, 0, 2][index]];
               setTab(next); document.getElementById(next)?.focus();
-            }}>{titles[i]}</button>)}</div>
+            }}><span className="tabFull">{titles[i]}</span><span className="tabShort" aria-hidden="true">{shortTitles[i]}</span></button>)}</div>
         <div role="tabpanel" id="panel" aria-labelledby={tab} tabIndex={0} key={tab}>
           {tab === "audit" ? <AuditTab result={result} filter={filter} setFilter={setFilter}
             expanded={expanded} toggle={toggle} cite={c => jump("risk-" + c.start,true,c)} active={active} select={id => jump(id, true)} update={update}/>
