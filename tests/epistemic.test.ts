@@ -2,10 +2,47 @@ import { expect, test } from "vitest";
 import { audit } from "./fixtures";
 import { changeProfile, overrideItem } from "@/lib/workbench";
 import { parseSessionFile, serializeSession } from "@/lib/sessionFile";
-import { reconcileClientReply, resolveReplyConflict } from "@/lib/replyLoop";
+import { reconcileClientReply, resolveReplyConflict, undoReconciliation } from "@/lib/replyLoop";
 import { formatMarkdownBrief, formatPlainTextBrief } from "@/lib/exportFormatter";
 
 const budget = "Budget is ₹40,000. Budget is ₹65,000.";
+const pages = "3-page website... actually 8 pages.";
+
+test("client confirmation retires competing counts and budgets through rebuild, import and Undo", async () => {
+  const before = audit(pages + " " + budget);
+  expect(before.scopeRisks).toHaveLength(2);
+  const next = reconcileClientReply(before, audit("Confirm 8 pages and a budget of INR 80000."));
+  const analysisResult = changeProfile(next, "website");
+  const file = await serializeSession({ rawText: next.rawText, analysisResult, project: "website", editing: false,
+    activeTab: "audit", activeHighlightId: "", draft: "" });
+  for (const result of [next, analysisResult, (await parseSessionFile(file)).analysisResult!]) {
+    expect(result.scopeRisks).toEqual([]);
+    expect(result.confirmedSlotCount).toBe(2);
+    expect(result.readinessVerdict).toBe("not_ready");
+    for (const [index, quote] of [[0, "8 pages"], [4, "INR 80000"]] as const) {
+      expect(result.slots[index].status).toBe("confirmed");
+      expect(result.briefFields[index]).toMatchObject({ source: "reply", isToBeConfirmed: false });
+      expect(result.briefFields[index].value).toContain(quote);
+    }
+    const tasks = result.deliverablesChecklist.map(t => t.text);
+    expect(tasks).toContain("8 pages");
+    expect(tasks).not.toContain("3-page");
+    expect(undoReconciliation(result).scopeRisks).toEqual(before.scopeRisks);
+  }
+  expect(before.briefFields[0].isToBeConfirmed).toBe(true);
+});
+
+test.each([[pages, "deliverables"], [budget, "budget_constraints"],
+  ["Launch by 10 Jan. Launch by 25 Jan.", "hard_deadline"]])("ask once about %s", (raw, slot) => {
+  const r = audit(raw);
+  const questions = r.questions.filter(q => q.slot === slot);
+  expect(questions).toHaveLength(1);
+  expect(questions[0].priority).toBe(1);
+  for (const q of r.scopeRisks[0].quotes) expect(questions[0].question).toContain(q.quote);
+  for (const gap of r.slots.filter(s => s.status === "missing"))
+    expect(r.questions.some(q => q.slot === gap.slot)).toBe(true);
+});
+
 test.each([
   [budget, "budget_constraints", "₹40,000", "₹65,000"],
   ["Launch by 10 Jan. Launch by 25 Jan.", "hard_deadline", "10 Jan", "25 Jan"],

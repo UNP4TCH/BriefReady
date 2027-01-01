@@ -36,11 +36,15 @@ function updateSummary(state: DraftResult): DraftResult {
 }
 
 function apply(state: DraftResult, items: VerifiedItem[], resolved: Set<SlotKey>) {
+  const start = state.meta.replyStarts!.at(-1)!;
+  const counts = items.filter(i => i.slot === "deliverables" && i.classification === "confirmed" &&
+    i.offset.start >= start && quantity.test(i.verbatimQuote));
   const next = rebuildDraft(state, items.filter(i => {
     if (!resolved.has(i.slot) || i.classification !== "unclear" || i.manuallyEdited) return true;
-    // A new feature or page count does not answer a design question.
-    if (i.slot !== "budget_constraints" && i.slot !== "hard_deadline") return true;
-    return i.offset.start >= state.meta.replyStarts!.at(-1)!;
+    if (i.offset.start >= start) return true;
+    // Retire earlier quantities of the same unit, keeping unrelated design questions open.
+    if (i.slot === "deliverables") return !counts.some(answer => collides(i, answer));
+    return i.slot !== "budget_constraints" && i.slot !== "hard_deadline";
   }));
   return updateSummary(next);
 }

@@ -26,8 +26,11 @@ function questionsFor(slots: SlotAudit[], type: Exclude<ProjectType, "auto">, ri
   const profile = getProjectProfile(type);
   const label = (slot: SlotKey) => (profile.labels[slot] ?? SLOT_META[slot].label).toLowerCase();
   const questions: ClientQuestion[] = [];
+  const conflicts = risks.filter(r => r.severity === "contradiction");
   const seen = new Set<string>();
   function add(slot: SlotKey, priority: 1 | 2 | 3, question: string, choices: string[], topic: string, quotedPhrase?: string) {
+    if (!topic.startsWith("risk-") && !topic.startsWith("clarify-") &&
+        conflicts.some(r => r.slot === slot)) return;
     const key = question.trim().toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
@@ -48,6 +51,7 @@ function questionsFor(slots: SlotAudit[], type: Exclude<ProjectType, "auto">, ri
     const [prompt, ...choices] = profile.question[slot] ?? templates[slot];
     if (status === "missing") add(slot, priority, prompt, choices, "missing");
     for (const item of items.filter(i => i.classification === "unclear")) {
+      if (conflicts.some(r => r.quotes.some(q => q.start < item.offset.end && item.offset.start < q.end))) continue;
       const phrase = item.verbatimQuote;
       const clarification = /modern|clean|polished|sleek|premium/i.test(phrase)
         ? "Could you share one or two visual references?" : prompt;
@@ -141,12 +145,12 @@ export function buildAuditResult(
     : confirmedSlotCount < 6
       ? ["partially_scoped", "Partially scoped — clarify open blockers first"]
       : ["mostly_clear", "Core scope mostly clear — verify details before kickoff"];
-  const briefFields = slots.map(({ slot, label, items }) => {
+  const briefFields = slots.map(({ slot, label, items, status }) => {
     const facts = items.filter(i => i.classification === "confirmed").map(i => i.verbatimQuote);
     const unclear = items.filter(i => i.classification === "unclear").map(i => i.verbatimQuote);
     const fromReply = items.some(i => i.classification === "confirmed" && i.offset.start >= (run.meta?.replyStarts?.[0] ?? Infinity));
     return { slot, label, source: fromReply ? "reply" : undefined, value: facts.join("\n") || "To be confirmed",
-      isToBeConfirmed: !facts.length, manuallyEdited: false,
+      isToBeConfirmed: status !== "confirmed", manuallyEdited: false,
       unclearNote: unclear.length ? "Clarify “" + unclear.join("”, “") + "”" : undefined };
   });
   const deliverablesChecklist = checklistFacts(slots.flatMap(s => s.items)).map(i => ({
