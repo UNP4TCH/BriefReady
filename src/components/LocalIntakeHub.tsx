@@ -1,16 +1,22 @@
 import type { IntakeContent } from "./InputWorkspace";
 import { useEffect, useRef, useState } from "react";
 import { languages, type Language } from "@/data/voiceLanguages";
-import { sliceChoices, sliceWhatsApp, type ChatSlice } from "@/lib/whatsappImport";
+import type { ChatSlice } from "@/lib/whatsappImport";
 
+const sliceChoices = ["Last 15 messages", "Last 30 messages", "Last 50 messages", "Last 7 days"] as const;
 const accepts = [".txt", ".eml", ".png,.jpg,.jpeg,.webp", ".mp3,.wav,.ogg,.m4a,.opus,.webm"];
 const notes = ["Export chat → Without media. Read locally.", "Email file (.eml), Gmail guide, or try a sample email.",
   "Chat or email image. Read locally.", "Up to 5 min / 25 MB, heard on device (~80 MB first use, cached in your browser)."];
+
+type SliceFn = typeof import("@/lib/whatsappImport").sliceWhatsApp;
+
+const Chevron = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>;
 
 export default function LocalIntakeHub({ dock, change, disabled, lock }: Pick<IntakeContent, "dock"> & {
   change: (v: string) => void; disabled: boolean; lock: (v: boolean) => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
   const job = useRef<AbortController | null>(null);
   const [format,choose] = useState(-1);
   const [voice,setVoice] = useState<Language>("auto");
@@ -21,12 +27,28 @@ export default function LocalIntakeHub({ dock, change, disabled, lock }: Pick<In
   const [busy,setBusy] = useState(false);
   const [messages,setMessages] = useState<string[]>([]);
   const [slice,select] = useState<ChatSlice>("Last 15 messages");
+  const [slicer,setSlicer] = useState<SliceFn | null>(null);
   const [long,preview] = useState("");
   useEffect(() => () => job.current?.abort(), []);
+  useEffect(() => {
+    function onPointer(e: PointerEvent) {
+      if (menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open = false;
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape" && menu.current?.open) {
+        menu.current.open = false;
+        menu.current.querySelector("summary")?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onPointer); document.removeEventListener("keydown", onKey); };
+  }, []);
   function cancel() {
     job.current?.abort(); setBusy(false); lock(false); show("Cancelled. Your request is unchanged.");
   }
   function browse(type = -1) {
+    if (menu.current) menu.current.open = false;
     const el = picker.current!;
     el.accept = accepts[type] ?? accepts.join(",");
     el.click();
@@ -55,7 +77,8 @@ export default function LocalIntakeHub({ dock, change, disabled, lock }: Pick<In
       if (type < 0) throw new Error("Choose a WhatsApp export, email, image or audio file.");
       if (file && type < 2 && file.size > 10 * 1024 ** 2) throw new Error("Choose a text or email export under 10 MB.");
       if (type <= 1) {
-        const { readLocalText, parseWhatsApp } = await import("@/lib/whatsappImport");
+        const { readLocalText, parseWhatsApp, sliceWhatsApp } = await import("@/lib/whatsappImport");
+        setSlicer(() => sliceWhatsApp);
         const raw = file ? await readLocalText(file) : (await import("@/data/sampleEmail")).sampleEmail;
         if (type === 1) {
           const { parseEml } = await import("@/lib/emlParser");
@@ -86,7 +109,7 @@ export default function LocalIntakeHub({ dock, change, disabled, lock }: Pick<In
       if (!signal.aborted) { setBusy(false); lock(false); }
     }
   }
-  const part = sliceWhatsApp(messages,slice);
+  const part = messages.length && slicer ? slicer(messages,slice) : { oversized: undefined, text: "", count: 0, limited: false };
   return <div className="hub" onDragOver={e => {
     e.preventDefault();
     e.currentTarget.classList.add("dragging");
@@ -103,13 +126,20 @@ export default function LocalIntakeHub({ dock, change, disabled, lock }: Pick<In
       e.target.value = "";
       if (file) void load(file);
     }}/>
-    <button type="button" disabled={disabled || busy} className="good" onClick={() => browse()}>{dock.browse}</button>
-    <div className="kinds">{dock.formats.map((formatLabel,i) => (
-      <button type="button" key={accepts[i]} aria-pressed={format === i}
-      disabled={disabled || busy} onClick={() => { choose(i); report(""); if (!i) browse(0); }}>
-      {formatLabel}</button>
-    ))}</div>
-    <p>{format < 0 ? "Files stay on this device. Voice notes up to 5 min / 25 MB. First use downloads about 80 MB." : notes[format]}</p>
+    <details className="formatsMenu" ref={menu}>
+      <summary aria-disabled={disabled || busy} onClick={e => { if (disabled || busy) e.preventDefault(); }}>
+        {dock.browse}<Chevron/>
+      </summary>
+      <div className="kinds">
+        <button type="button" className="browseItem" disabled={disabled || busy} onClick={() => browse()}>Browse any file</button>
+        {dock.formats.map((formatLabel,i) => (
+          <button type="button" key={accepts[i]} aria-pressed={format === i}
+          disabled={disabled || busy} onClick={() => { if (menu.current) menu.current.open = false; choose(i); report(""); if (!i) browse(0); }}>
+          {formatLabel}</button>
+        ))}
+      </div>
+    </details>
+    {format >= 0 && <p>{notes[format]}</p>}
     {format === 1 && <div>
       <button type="button" className="quiet" disabled={disabled || busy} onClick={() => browse(1)}>Email file (.eml)</button>
       <button type="button" className="quiet" disabled={disabled || busy} onClick={() => load()}>Try a sample email</button>

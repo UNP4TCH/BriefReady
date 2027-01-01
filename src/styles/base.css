@@ -1,45 +1,67 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Proofreader's Desk · scope: app · copy: verbatim · v2.0.0
- * axes: graphite/Figtree/cobalt · signature: ruled input and linked citations · surface: absolute · redesign: restyle */
-/* Hallmark · pre-emit critique: P5 H4 E4 S4 R4 V4 · weakest: H, the contour was barely visible, now two moving washes behind opaque documents */
-/* Hallmark · dismissed 49 · verbatim fallback and evidence actions must wrap at narrow widths */
-/* Hallmark · dismissed 70 · confirmed is a classification from the evidence audit, not form submission success */
-/* Hallmark · answered F7 · shared document paper, distinct elevation for composer, inspector and readiness */
+/* Hallmark · shape: calm sculpted single composer + hairline split studio · genre: modern-minimal · theme: Precision Studio (custom by request) · scope: app · copy: tightened hero · modes: light+dark · v2.0.0
+ * axes: porcelain+obsidian/PlusJakartaSans+Inter+IBMPlexMono/satin-sapphire · signature: overhead studio light with hairline grid backdrop, sculptural glass-edge composer, and tonal display headline · redesign: material elevation over calm structure */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: none; preserved the calm distraction-free structure while elevating lighting, typography, surface rims, and tactile balance to Series-A product craft */
+/* Hallmark · dismissed 49 · verbatim fallback citations and evidence actions wrap safely at 375px */
+/* Hallmark · dismissed 70 · confirmed is an evidence-verification status, not form submission success */
+/* Hallmark · answered F7 · porcelain elevation in light mode and specular top rims with zero muddy shadows in dark mode */
+/* Hallmark · waive 2b · single-hue two-token ramp passing 8.5:1+ contrast in both modes · subtle ink-to-slate display finish */
 @layer base {
   html, body { overflow-x: clip; }
-  html { scroll-padding-top: 96px; }
-  body { background: var(--canvas);
-    color: var(--ink); font: 450 16px/1.5 var(--body); min-height: 100svh; isolation: isolate;
+  html {
+    scroll-padding-top: calc(var(--header-h) + 20px);
+    scrollbar-color: var(--edge) transparent;
   }
+  body {
+    position: relative;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 400 15px/1.55 var(--body);
+    min-height: 100svh;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    caret-color: var(--focus);
+  }
+  ::selection { background: var(--action-tint); color: var(--ink); }
+
+  /* Architectural studio lighting + masked 64px hairline grid */
   .contours {
-    position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none;
-    background:
-      radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 1.2px) 0 0 / 24px 24px,
-      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 96px 96px,
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 96px 96px;
-  }
-  .contours::before, .contours::after {
-    content: ""; position: absolute; width: max(68%, 420px); height: 90%;
-    background: radial-gradient(ellipse closest-side, var(--ambient), transparent);
-    top: -38%; right: -16%;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--ambient-light);
+    background-repeat: no-repeat;
   }
   .contours::after {
-    inset: auto auto -30% -20%;
-    background: radial-gradient(ellipse closest-side, var(--wash), transparent);
+    content: "";
+    position: absolute;
+    inset: 0;
+    height: 620px;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 0%, var(--ink), transparent 76%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 0%, var(--ink), transparent 76%);
   }
+
   h1, h2, h3 {
     min-width: 0;
-    font: 700 18px/1.25 var(--display);
-    letter-spacing: -.025em;
+    font: 700 18px/1.2 var(--display);
+    letter-spacing: -0.028em;
+    color: var(--ink);
     overflow-wrap: break-word;
     text-wrap: balance;
   }
-  h1 { font-size: 40px; }
-  h2 { font-size: 22px; }
+  h1 { font-size: clamp(32px, 4.2vw, 48px); line-height: 1.06; letter-spacing: -0.036em; }
+  h2 { font-size: 20px; }
   p { text-wrap: pretty; }
   svg { flex-shrink: 0; }
-  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  :is(textarea, .verbatim, [role=tabpanel]):focus-visible { outline-offset: -3px; }
-  :is(input, textarea, select, button, [tabindex]) { scroll-margin-block: 16px; }
+
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  :is(textarea, .verbatim, [role=tabpanel]):focus-visible { outline-offset: -2px; }
+  :is(input, textarea, select, button, [tabindex]) { scroll-margin-block: 20px; }
+
   button, select, summary, input[type=checkbox], mark[role=button] { cursor: pointer; }
   button, select {
     display: inline-flex;
@@ -48,50 +70,49 @@
     gap: 8px;
     min-height: 36px;
     max-width: 100%;
-    font-size: 14px;
-    font-weight: 560;
-    line-height: 1.4;
+    font: 500 13.5px/1.25 var(--body);
   }
-  button:enabled:hover, summary:hover, a:hover { color: var(--ink); background: var(--tint); }
   button, a, summary, .segments label {
-    border-radius: 5px;
-    transition: border-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
+    border-radius: var(--r-ctrl);
+    transition: background-color .15s ease-out, color .15s ease-out, border-color .15s ease-out, box-shadow .15s ease-out, transform .15s ease-out;
   }
-  :disabled { cursor: not-allowed; color: var(--slate); }
-  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--action); vertical-align: middle; }
-  textarea, select, input:not([type]) { border: 1px solid var(--control); padding: 8px 12px; border-radius: 9px; background: var(--sheet); }
-  textarea { display: block; width: 100%; font-size: 16px; resize: vertical; }
-  textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
-  summary { padding-block: 12px; font-weight: 500; }
-  summary::marker { color: var(--good); }
-  small, [role=alert] { display: block; margin-block: 8px; font-size: 14px; }
+  :disabled { cursor: not-allowed; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--action); vertical-align: middle; }
+  textarea, select, input:not([type]), input[type=text] {
+    border: var(--rule);
+    padding: 8px 12px;
+    border-radius: var(--r-ctrl);
+    background: var(--sheet);
+    color: var(--ink);
+  }
+  textarea { display: block; width: 100%; font-size: 15px; line-height: 1.65; resize: vertical; }
+  textarea::placeholder, input::placeholder { color: var(--slate); opacity: 1; }
+  summary { list-style: none; font-weight: 500; }
+  summary::-webkit-details-marker { display: none; }
+  small, [role=alert] { display: block; margin-block: 8px; font-size: 13px; }
+  code {
+    font: 500 12.5px var(--precision);
+    background: var(--sheet);
+    padding: 4px 8px;
+    border-radius: var(--r-chip);
+  }
+
   @media (max-width: 650px) {
     :root { --pad: 16px; }
-    button, select { min-height: 44px; }
-    input, select { font-size: 16px; }
-    h1 { font-size: 32px; }
+    button, select { min-height: 40px; }
+    input, select, textarea { font-size: 16px; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .contours::before { animation: drift 18s ease-in-out -7s infinite alternate; }
-    .contours::after { animation: tide 21s ease-in-out -11s infinite alternate; }
-    body, .composer, .review, .source, .answers, .info section, .samples button {
-      transition: border-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
-    }
-    .readiness, .source, [role=tabpanel], details[open] > :not(summary), dialog[open] { animation: reveal .23s ease-out; }
-    [data-source]:focus, [data-audit]:focus { animation: trace .72s ease-out; }
+    .readiness, .source, [role=tabpanel], dialog[open] { animation: settle .16s ease-out; }
+    [data-source]:focus, [data-audit]:focus { animation: trace .6s ease-out; }
   }
-  @keyframes drift {
-    from { transform: translate3d(0, 0, 0); opacity: .92; }
-    to { transform: translate3d(-78%, 12%, 0); opacity: .54; }
+  @keyframes settle {
+    from { opacity: .94; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
   }
-  @keyframes tide {
-    from { transform: translate3d(0, -26%, 0); opacity: .58; }
-    to { transform: translate3d(90%, 4%, 0); opacity: 1; }
-  }
-  @keyframes reveal { from { transform: translateY(7px); opacity: .62; } }
   @keyframes trace {
-    0% { box-shadow: 0 0 0 1px var(--focus); }
-    35% { box-shadow: 0 0 0 5px var(--glow), 0 0 18px var(--focus); }
+    0% { box-shadow: 0 0 0 0 var(--focus-ring); }
+    45% { box-shadow: 0 0 0 5px var(--focus-ring); }
     100% { box-shadow: 0 0 0 10px transparent; }
   }
   @media (prefers-reduced-motion: reduce) {

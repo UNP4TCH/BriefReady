@@ -25,7 +25,7 @@ export default function Home() {
         })}
         dock={{
           save: <Download size={15}/>, open: <FolderOpen size={15}/>,
-          browse: <><Paperclip size={15}/>Drop or browse</>,
+          browse: <><Paperclip size={14}/><span>Attach file</span></>,
           formats: [
             <span key="WhatsApp .txt"><MessageCircle size={15}/>WhatsApp .txt</span>,
             <span key="Email .eml"><Mail size={15}/>Email .eml</span>,

@@ -70,11 +70,16 @@ export default function AuditTab({ result, cite, active, filter, setFilter, sele
       onClick={() => { setFilter(f); if (f === "Quarantined") toggle(true); }}>{f}</button>)}</div>
     {all && !!result.scopeRisks.length && <section id="risks" tabIndex={-1} className="slot">
       <h3>ScopeSense</h3>
-      {result.scopeRisks.map((risk,index) => <div className={risk.severity === "contradiction" ? "conflict" : "tension"} key={index}>
-        <strong>{risk.severity === "contradiction" ? "Hard contradiction" : "Scope tension"}</strong>
-        <p>{risk.message}</p>
-        {risk.quotes.map((q,i) => <button className="quote" key={i} onClick={() => cite(q)}><Quote size={14}/>{q.quote}</button>)}
-      </div>)}
+      {result.scopeRisks.map((risk,index) => {
+        const isConflict = risk.severity === "contradiction";
+        const [headline, ...rest] = isConflict ? risk.message.split(". ") : [risk.message];
+        const consequence = rest.join(". ");
+        return <div className={isConflict ? "conflict" : "tension"} key={index}>
+          <strong>{isConflict ? (consequence ? headline + "." : "Hard contradiction") : "Scope tension"}</strong>
+          {isConflict ? (consequence ? <p>{consequence}</p> : <p>{risk.message}</p>) : <p>{risk.message}</p>}
+          {risk.quotes.map((q,i) => <button className="quote" key={i} onClick={() => cite(q)}><Quote size={14}/>{q.quote}</button>)}
+        </div>;
+      })}
     </section>}
     {result.slots.map((s, i) => {
       const items = s.items.filter(item => all || item.classification === filter.toLowerCase());

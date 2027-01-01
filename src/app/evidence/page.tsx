@@ -11,9 +11,23 @@ export const metadata: Metadata = { title: { absolute: title }, description, alt
 export default function Evidence() {
   const rounds = [stats.roundOne];
   const metrics = stats.eval;
-  return <InfoShell><h1>Evidence &amp; verification</h1>
+  return <InfoShell>
+    <div className="infoHead">
+      <h1>Evidence &amp; verification</h1>
+      <p>Every figure below comes directly from our fixed automated test suite and reproducible evaluation script.</p>
+    </div>
+    <dl className="metrics" aria-label="Evaluation results">
+      {[
+        ["Confirmations without a source quote", `${metrics.unquotedConfirmations} of ${metrics.confirmations}`],
+        ["Exclusions that reached the checklist", `${metrics.negatedItemsLeakedToChecklist} of ${metrics.exclusionChecks}`],
+        ["Reply checks passed", metrics.replyChecks],
+        ["Conditional deadline checks passed", metrics.deadlineChecks],
+      ].map(([label, value]) => (
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+      ))}
+    </dl>
     <section className="paper"><h2>Why not just ask an AI chat?</h2>
-      <blockquote className="my-6 text-lg leading-loose">
+      <blockquote className="proofQuote">
         “Build a <mark className="unclear">modern</mark> <mark className="confirmed">website</mark> <mark className="unclear">quickly</mark>”<br/>
         “<mark className="excluded">Do not include online payments or a blog</mark>”
       </blockquote>
@@ -25,16 +39,6 @@ export default function Evidence() {
     <section className="paper"><h2>How we know it works</h2>
       <p>EvidenceGuard checks the verbatim source span, negation context, relevance to the slot, and vague or historical wording.</p>
       <p>The verified test run included <strong>{stats.tests} automated tests</strong>. We also evaluated {metrics.requests} requests across {metrics.runs} runs.</p>
-      <dl className="metrics" aria-label="Evaluation results">
-          {[
-            ["Confirmations without a source quote", `${metrics.unquotedConfirmations} of ${metrics.confirmations}`],
-            ["Exclusions that reached the checklist", `${metrics.negatedItemsLeakedToChecklist} of ${metrics.exclusionChecks}`],
-            ["Reply checks passed", metrics.replyChecks],
-            ["Conditional deadline checks passed", metrics.deadlineChecks],
-          ].map(([label, value]) => (
-            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-          ))}
-      </dl>
       <p>These rates describe our fixed test corpus only. Run <code>npm run eval</code> to reproduce them with local rules and simulated adversarial AI output.</p>
       {rounds.map((study, index) => <div key={index}>
         <h3>Round {index + 1} historical baseline</h3>
@@ -44,7 +48,7 @@ export default function Evidence() {
     <section className="paper"><h2>Run it yourself</h2>
       <p>Choose a sample to analyze. If you have a draft, the workbench keeps it safe. Save and clear it to try a sample.</p>
       <div className="launchers">{samplePresets.filter(p => ["negative-test","mixed-language","trust-test","data-brief"].includes(p.id)).map(p =>
-        <a className="quiet" key={p.id} href={"/?preset="+p.id+"&autorun=1"}><span data-kind={p.id}>{p.badge}</span>{p.title}</a>)}</div>
+        <a key={p.id} href={"/?preset="+p.id+"&autorun=1"}><span data-kind={p.id}>{p.badge}</span><strong>{p.title}</strong></a>)}</div>
     </section>
     <section className="paper"><h2>Limits</h2>
       <p>BriefReady does not estimate prices or delivery times. New idioms can escape the rules. Check screenshots and transcripts against the original, especially when images or audio are unclear.</p>

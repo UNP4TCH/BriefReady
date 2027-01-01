@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import ProjectSelector from "./ProjectSelector";
 import { changeProfile, type DraftResult } from "@/lib/workbench";
 import type { SlotAudit } from "@/types/brief";
@@ -18,12 +19,35 @@ type Props = {
   copy: (text: string) => void; draft: string; setDraft: (value: string) => void;
   localOnly: boolean; result: DraftResult; change: (r: DraftResult) => void; edit: () => void;
   active: string; highlight: (id: string) => void; tab: Tab; setTab: (tab: Tab) => void;
+  sessionTools?: React.ReactNode;
 };
 
-export default function SplitWorkbench({ contacts, localOnly, result, change, edit, active, highlight, tab, setTab, copy, draft, setDraft }: Props) {
+const projectLabels: Record<string, string> = {
+  auto: "Auto", website: "Website", mobile_app: "Mobile app", web_app: "Web app",
+  dashboard_data: "Dashboard/data", video_design: "Video/design", other: "Other",
+};
+
+export default function SplitWorkbench({ contacts, localOnly, result, change, edit, active, highlight, tab, setTab, copy, draft, setDraft, sessionTools }: Props) {
   const [original, setOriginal] = useState(false);
   const [filter, setFilter] = useState("All");
   const [expanded, toggle] = useState(false);
+  const typeMenu = useRef<HTMLDetailsElement>(null);
+  const sessionMenu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function onPointer(e: PointerEvent) {
+      if (typeMenu.current?.open && !typeMenu.current.contains(e.target as Node)) typeMenu.current.open = false;
+      if (sessionMenu.current?.open && !sessionMenu.current.contains(e.target as Node)) sessionMenu.current.open = false;
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        if (typeMenu.current?.open) { typeMenu.current.open = false; typeMenu.current.querySelector("summary")?.focus(); }
+        if (sessionMenu.current?.open) { sessionMenu.current.open = false; sessionMenu.current.querySelector("summary")?.focus(); }
+      }
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onPointer); document.removeEventListener("keydown", onKey); };
+  }, []);
 
   function jump(id: string, source: boolean, citation?: {start: number; end: number; quote: string}) {
     highlight(id);
@@ -33,6 +57,14 @@ export default function SplitWorkbench({ contacts, localOnly, result, change, ed
       const item = citation ? { offset: citation, verbatimQuote: citation.quote } : result.slots.flatMap(s => s.items).concat(result.exclusions).find(i => i.id === id);
       const escaped = CSS.escape(id);
       const target = document.querySelector<HTMLElement>(source ? '[data-source="' + escaped + '"]' : '[data-audit="' + escaped + '"]');
+      if (!target && source && item && citation) {
+        const conflictTarget = document.querySelector<HTMLElement>('[data-source="conflict-src-' + citation.start + '"]');
+        if (conflictTarget) {
+          conflictTarget.focus({ preventScroll: true });
+          conflictTarget.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
+          return;
+        }
+      }
       if (!target && source && item) {
         // A missing or fully overlapped quote has no independent colored mark.
         const node = document.querySelector<HTMLElement>(".verbatim");
@@ -72,21 +104,39 @@ export default function SplitWorkbench({ contacts, localOnly, result, change, ed
   }
 
   return <>
-    <ProjectSelector value={result.meta.selectedProjectType} resolved={result.meta.resolvedProjectType}
-      change={choice => change(changeProfile(result, choice))}/>
+    <div className="reviewBar">
+      <details className="typePicker" ref={typeMenu}>
+        <summary><span>{result.meta.selectedProjectType === "auto"
+          ? `Project type: ${projectLabels[result.meta.resolvedProjectType] ?? "Auto"}`
+          : `Project type: ${projectLabels[result.meta.selectedProjectType]}`}</span><ChevronDown size={13} aria-hidden="true"/></summary>
+        <div className="typeDrawer">
+          <ProjectSelector value={result.meta.selectedProjectType} resolved={result.meta.resolvedProjectType}
+            change={choice => { change(changeProfile(result, choice)); if (typeMenu.current) typeMenu.current.open = false; }}/>
+        </div>
+      </details>
+      <div className="desktopSessionTools">{sessionTools}</div>
+      <details className="mobileSessionMenu" ref={sessionMenu}>
+        <summary>Session<ChevronDown size={13} aria-hidden="true"/></summary>
+        <div className="sessionPop">{sessionTools}</div>
+      </details>
+    </div>
     <ReadinessBar result={result} risks={() => {
       setOriginal(false); setTab("audit"); setFilter("All");
       requestAnimationFrame(() => document.getElementById("risks")?.focus());
     }} open={() => {
       setOriginal(false); setTab("audit"); setFilter("All"); toggle(true);
       requestAnimationFrame(() => document.getElementById("drawer")?.focus());
+    }} questions={() => {
+      setOriginal(false); setTab("questions");
+      requestAnimationFrame(() => document.getElementById("questions")?.focus());
     }}/>
     <div className="switcher">
       <button aria-pressed={original} onClick={() => setOriginal(true)}>Original Message</button>
       <button aria-pressed={!original} onClick={() => setOriginal(false)}>Brief Review</button>
     </div>
     <div className={"split " + (original ? "showSource" : "showReview")}>
-      <VerbatimPane result={result} active={active} edit={edit} select={id => jump(id, false)}/>
+      <VerbatimPane key={result.meta.hasWhatsAppFormatting ? "wa" : "txt"} result={result} active={active} edit={edit} select={id => jump(id, false)}
+        onRisk={() => { setOriginal(false); setTab("audit"); setFilter("All"); requestAnimationFrame(() => document.getElementById("risks")?.focus()); }}/>
       <section className="paper review" aria-label="Brief Review">
         <div role="tablist" aria-label="Review sections">{tabs.map((name, i) =>
           <button key={name} id={name} role="tab" aria-controls="panel" aria-selected={tab === name}

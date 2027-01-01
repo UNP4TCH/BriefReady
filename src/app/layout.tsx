@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, IBM_Plex_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-jakarta", display: "swap" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-inter", display: "swap" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex", display: "swap" });
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
 export const viewport: Viewport = {
-  themeColor: "#F8F8F7",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F6F8FC" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0D14" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
@@ -56,7 +60,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html data-theme="light" lang="en" className={`${figtree.variable} ${mono.variable}`}>
+    <html data-theme="light" lang="en" className={`${jakarta.variable} ${inter.variable} ${mono.variable}`}>
       <body>
         <div className="contours" aria-hidden="true"/>
         {children}

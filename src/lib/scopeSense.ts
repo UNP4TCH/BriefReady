@@ -54,8 +54,16 @@ export function analyzeScopeRisks(rawText: string, slots: SlotAudit[], exclusion
     const item = facts.find(i => sharesConcept(i.verbatimQuote, exclusion.verbatimQuote) ||
       (i.slot === "budget_constraints" && /\bbudget\b/i.test(exclusion.verbatimQuote)));
     const positive = item ? cite(item.offset.start, item.offset.end) : other;
-    if (positive) flag("EXCLUDED_VS_REQUESTED", item?.slot ?? "core_features",
-      [positive, cite(exclusion.offset.start, exclusion.offset.end)], "A requested item is also excluded.");
+    if (positive) {
+      const topic = positive.quote.trim().replace(/\s+/g, " ").slice(0, 36);
+      const lead = topic ? topic[0].toUpperCase() + topic.slice(1) : "Requested item";
+      const relation = positive.end <= exclusion.offset.start
+        ? "requested, then excluded"
+        : "both requested and excluded";
+      flag("EXCLUDED_VS_REQUESTED", item?.slot ?? "core_features",
+        [positive, cite(exclusion.offset.start, exclusion.offset.end)],
+        `${lead}: ${relation}. Don’t include this in the quote until confirmed.`);
+    }
   }
   const counts = find(/\b\d+[- ](?:pages?|screens?|videos?)\b/gi, true);
   const named = find(/\b(?:home|about(?: us)?|services|pricing|projects|contact(?: us)?|team|portfolio|faq|shop|gallery|blog|products|roasts|careers)(?: page)?\b/gi);

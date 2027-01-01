@@ -28,7 +28,7 @@ export default function QuestionsTab({ result, change, copy, contacts, localOnly
       <div className="questionHead">
         <label><input type="checkbox" checked={q.included} aria-label={"Include question " + (i + 1)}
           onChange={e => update(q.id, { included: e.target.checked })}/> Include</label>
-        <span className="priority">P{q.priority} / {q.priorityLabel}</span>
+        <span className={"priority p" + q.priority}>P{q.priority} / {q.priorityLabel}</span>
         <button className="quiet" aria-label={"Copy question " + (i + 1)} disabled={!q.question.trim()} onClick={() => copy(formatSingleQuestion(q))}><Copy size={14}/>Copy</button>
       </div>
       <Editor label={"Question " + (i + 1)} value={q.question} change={question => update(q.id, { question, manuallyEdited: true })}/>

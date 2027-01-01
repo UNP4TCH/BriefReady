@@ -1,5 +1,5 @@
 import { ThemeToggle } from "./ThemeToggle";
-import { FileCheck2, ShieldCheck, RotateCcw } from "lucide-react";
+import { BrandLogoIcon, RotateCcwIcon, ShieldCheckIcon } from "./shellIcons";
 
 export function Navigation({ privacy, links }: { privacy: () => void; links: React.ReactNode }) {
   return <nav aria-label="Main">{links}<button aria-label="Privacy and your data" onClick={privacy}>Privacy</button></nav>;
@@ -11,12 +11,12 @@ export function Footer({ privacy }: { privacy: () => void }) {
 
 export default function Header({ dirty, clear, privacy, links }: { links: React.ReactNode; dirty: boolean; clear: () => void; privacy: () => void }) {
   return <header className="mast">
-    <div className="brand"><span><FileCheck2 size={20}/></span><h1>BriefReady</h1></div>
+    <div className="brand"><span><BrandLogoIcon size={20}/></span><h1>BriefReady</h1></div>
+    <Navigation links={links} privacy={privacy}/>
     <div className="mastTools">
-      <span className="privacy"><ShieldCheck aria-hidden="true" size={16}/> No server storage</span>
-      {dirty && <button className="quiet" onClick={clear}><RotateCcw size={15}/>Clear Session</button>}
+      <span className="privacyNote"><ShieldCheckIcon size={14}/><span>No server storage</span></span>
+      {dirty && <button className="ghost" onClick={clear}><RotateCcwIcon size={14}/><span>Clear session</span></button>}
       <ThemeToggle/>
     </div>
-    <Navigation links={links} privacy={privacy}/>
   </header>;
 }

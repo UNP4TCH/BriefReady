@@ -1,3 +1,4 @@
+import { BrandLogoIcon } from "@/components/shellIcons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import Link from "next/link";
 
@@ -10,7 +11,10 @@ const destinations = [
 
 export default function NotFound() {
   return <div className="workspace info">
-    <header className="mast"><span className="brand">BriefReady</span><ThemeToggle/></header>
+    <header className="mast">
+      <Link prefetch={false} className="brand" href="/"><span><BrandLogoIcon size={20}/></span>BriefReady</Link>
+      <div className="mastTools"><ThemeToggle/></div>
+    </header>
     <main className="missingPage">
       <h1><span>404</span> Page not found</h1>
       <p>We couldn’t find that page. Your workbench draft stays in this tab.</p>

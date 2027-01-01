@@ -145,9 +145,10 @@ export default function Workbench({ children, links, samples, dock }: IntakeCont
     requestAnimationFrame(() => document.getElementById("request")?.focus());
   }
 
-  async function analyze(forceLocal = false) {
+  async function analyze(forceLocal = false, overrideText?: string, forceReason?: "LOCAL_ONLY" | "RATE_LIMIT") {
+    const sourceText = overrideText ?? rawText;
     setLimited(false);
-    const { masked, map } = maskPII(rawText);
+    const { masked, map } = maskPII(sourceText);
     if (mask && masked.length > 8000) {
       setError("Masking would exceed 8,000 characters. Please shorten the message.");
       return;
@@ -157,8 +158,8 @@ export default function Workbench({ children, links, samples, dock }: IntakeCont
     loading(true); stage(0); setError("");
     const timer = setInterval(() => stage(previous => Math.min(previous + 1, 3)), 750);
     try {
-      const data = await requestAnalysis(mask ? masked : rawText, project, localOnly || forceLocal, controller.signal,
-        forceLocal ? "RATE_LIMIT" : "LOCAL_ONLY");
+      const reason = forceReason ?? (forceLocal ? "RATE_LIMIT" : "LOCAL_ONLY");
+      const data = await requestAnalysis(mask ? masked : sourceText, project, localOnly || forceLocal, controller.signal, reason);
       if (!controller.signal.aborted) {
         remember(mask ? map : new Map());
         accept(data);
@@ -211,29 +212,36 @@ export default function Workbench({ children, links, samples, dock }: IntakeCont
   }
 
   const reviewing = analysisResult && !editing;
+  const sessionButtons = <>
+    <button type="button" className="ghost toolBtn" aria-label="Save session" title="Save session JSON"
+      disabled={isAnalyzing || (!rawText && !analysisResult)} onClick={save}>{dock.save}<span>Save session</span></button>
+    <button type="button" className="ghost toolBtn" aria-label="Open session" title="Open saved session JSON"
+      disabled={isAnalyzing} onClick={() => openFile.current?.click()}>{dock.open}<span>Open session</span></button>
+  </>;
+  function runDemo(sampleText: string) {
+    setError("");
+    setLimited(false);
+    setRawText(sampleText);
+    void analyze(true, sampleText, "LOCAL_ONLY");
+  }
+
   return <div className={reviewing ? "workspace reviewing" : "workspace"}>
     <Header links={links} privacy={privacy.open} dirty={!!rawText || !!analysisResult} clear={() => reset(true)}/>
     <PrivacyModal privacy={privacy} wipe={() => reset(true)}/>
     <main inert={!ready}>
-      <div className="sessionTools">
-        {!reviewing && <div><h2>What did the client <span>ask for?</span></h2>
-          <p>Turn a messy message into a brief, a checklist and questions for your client.</p></div>}
-        <button className="quiet" disabled={isAnalyzing || (!rawText && !analysisResult)} onClick={save}>{dock.save}Save session</button>
-        <button className="quiet" disabled={isAnalyzing} onClick={() => openFile.current?.click()}>{dock.open}Open saved session</button>
-        <input ref={openFile} hidden type="file" accept=".json" aria-label="Open session JSON" onChange={e => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void open(file);
-        }}/>
-        {reviewing && <LocalToggle active={localOnly} toggle={privacy.toggle}/>}
-        {localOnly && <span className="edited">Local Only Mode / Zero data sent</span>}
-      </div>
+      <input ref={openFile} hidden type="file" accept=".json" aria-label="Open session JSON" onChange={e => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (file) void open(file);
+      }}/>
       {fileError && <p role="alert">{fileError}</p>}
-      <Suspense key={generation} fallback={<p role="status">Loading review…</p>}>{reviewing
+      <Suspense key={generation} fallback={<div className="reviewSkeleton" role="status" aria-label="Loading review"><div className="skelBar"/><div className="skelGrid"><div className="skelPane"/><div className="skelPane"/></div></div>}>{reviewing
       ? <SplitWorkbench contacts={{ tokens, remember }} result={analysisResult} change={update} localOnly={localOnly} tab={activeTab} setTab={setTab}
           active={activeHighlightId} highlight={highlight} edit={() => reset(false)}
-          draft={draft} setDraft={setDraft} copy={copy}/>
+          draft={draft} setDraft={setDraft} copy={copy}
+          sessionTools={<div className="reviewTools">{sessionButtons}<LocalToggle active={localOnly} toggle={privacy.toggle}/></div>}/>
       : <InputWorkspace samples={samples} dock={dock} localOnly={localOnly} onLocal={privacy.toggle} project={project} choose={choose} mask={mask} toggleMask={toggleMask}
+          sessionActions={sessionButtons} runDemo={runDemo}
           restored={tokens.size && analysisResult?.rawText === rawText ? restorePII(rawText, tokens) : undefined}
           returnToReview={editing && analysisResult ? returnToReview : undefined} text={rawText} change={text => { setRawText(text); setError(""); }}
           loading={isAnalyzing} stage={loadingStage} error={error} analyze={analyze}
