@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { APP_URL } from "./site";
 import { Figtree, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -12,14 +11,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const title = "BriefReady — Epistemic Client Brief Auditor";
+const description = "Turn messy client messages into verified, contradiction-checked project briefs without inventing what the client never said.";
+const preview = "/og-preview.png";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(APP_URL),
-  title: {
-    default: "BriefReady — Turn Messy Client Requests Into Verified Project Briefs",
-    template: "%s | BriefReady",
-  },
-  description:
-    "Paste a raw client message from WhatsApp, email, or a freelance board. BriefReady separates confirmed requirements from vague wording and missing decisions without inventing assumptions.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://brief-ready-flame.vercel.app"),
+  title,
+  description,
   keywords: [
     "project brief generator",
     "freelance scope checker",
@@ -38,16 +37,16 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: "BriefReady",
-    title: "BriefReady — Verification First Project Brief Review",
-    description:
-      "Separate confirmed scope from vague wording and missing decisions. Editable brief, confirmed only checklist, and priority ranked client questions.",
+    title,
+    description,
+    images: [{ url: preview, width: 1200, height: 630, alt: title, type: "image/png" }],
     locale: "en_IN",
   },
   twitter: {
     card: "summary_large_image",
-    title: "BriefReady — Turn Messy Client Requests Into Verified Project Briefs",
-    description:
-      "No assumptions. No invented requirements. Paste a raw client request and get an evidence backed brief in under two minutes.",
+    title,
+    description,
+    images: [preview],
   },
   robots: {
     index: true,
